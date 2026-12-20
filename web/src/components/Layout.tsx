@@ -4,10 +4,11 @@ import { useMe } from '../auth'
 
 type NavItem = { to: string; label: string; icon: string; adminOnly?: boolean }
 
-// Calendar, finance, notes and journal get their entries as they are built.
+// Finance, notes and journal get their entries as they are built.
 const items: NavItem[] = [
   { to: '/', label: 'nav.dashboard', icon: '◧' },
   { to: '/tasks', label: 'nav.tasks', icon: '☑' },
+  { to: '/calendar', label: 'nav.calendar', icon: '▦' },
   { to: '/settings', label: 'nav.settings', icon: '⚙' },
   { to: '/admin', label: 'nav.admin', icon: '👥', adminOnly: true },
 ]

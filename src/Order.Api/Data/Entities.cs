@@ -75,3 +75,28 @@ public class TodoItem : IUserOwned
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? CompletedAt { get; set; }
 }
+
+/// <summary>
+/// A calendar event. Start and End are wall-clock times in the owner's time zone (DateTimeKind.Unspecified),
+/// so a weekly 09:00 meeting stays at 09:00 across daylight-saving changes.
+/// All-day events use midnight, and End is the last day (inclusive).
+/// </summary>
+public class CalendarEvent : IUserOwned
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public required string Title { get; set; }
+    public string? Description { get; set; }
+    public string? Location { get; set; }
+    public DateTime Start { get; set; }
+    public DateTime End { get; set; }
+    public bool AllDay { get; set; }
+    public string? Color { get; set; }
+    public RepeatFrequency Repeat { get; set; }
+    public int RepeatInterval { get; set; } = 1;
+
+    /// <summary>Last day an occurrence may start on; null repeats forever.</summary>
+    public DateOnly? RepeatUntil { get; set; }
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}

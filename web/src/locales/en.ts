@@ -1,6 +1,6 @@
 const en = {
   app: { name: 'ORDER', loading: 'Loading…', offline: "Can't reach the server. Is the tunnel or VPN up?", retry: 'Retry' },
-  nav: { dashboard: 'Dashboard', tasks: 'Tasks', settings: 'Settings', admin: 'Users' },
+  nav: { dashboard: 'Dashboard', tasks: 'Tasks', calendar: 'Calendar', settings: 'Settings', admin: 'Users' },
   common: {
     save: 'Save', cancel: 'Cancel', delete: 'Delete', confirmDelete: 'Really delete?', add: 'Add', close: 'Close',
     edit: 'Edit', saved: 'Saved',
@@ -22,6 +22,7 @@ const en = {
     morning: 'Good morning, {{name}}', afternoon: 'Good afternoon, {{name}}', evening: 'Good evening, {{name}}',
     today: 'Today', upcoming: 'Coming up', activity: 'Activity', allTasks: 'All tasks →',
     nothingToday: 'Nothing due today. Enjoy it.', nothingUpcoming: 'Nothing scheduled.',
+    agenda: 'Schedule', nothingScheduled: 'No events today.', openCalendar: 'Calendar →',
   },
   heatmap: {
     total_one: '{{count}} action in this period', total_other: '{{count}} actions in this period',
@@ -47,6 +48,16 @@ const en = {
     overdue: 'Overdue', today: 'Today', tomorrow: 'Tomorrow', yesterday: 'Yesterday',
     completedOn: 'Done {{date}}', reopen: 'Reopen',
   },
+  calendar: {
+    views: { month: 'Month', week: 'Week', day: 'Day' },
+    today: 'Today', previous: 'Previous', next: 'Next',
+    newEvent: 'New event', editEvent: 'Edit event',
+    title: 'Title', allDay: 'All day', start: 'Starts', end: 'Ends', location: 'Location', description: 'Description',
+    color: 'Color', repeatUntil: 'Until', forever: 'Forever',
+    seriesNote: 'This event repeats: changes apply to every occurrence.',
+    more: '+{{count}} more', nothingThisDay: 'Nothing on this day.',
+    weekNumber: 'Week {{n}}',
+  },
   settings: {
     profile: 'Profile', language: 'Language', timeZone: 'Time zone',
     password: 'Change password', currentPassword: 'Current password', newPassword: 'New password',
@@ -60,7 +71,7 @@ const en = {
   errors: {
     invalid: 'This value is not valid.', taken: 'Already taken.', too_short: 'Too short: at least 8 characters.',
     too_long: 'Too long.', wrong_credentials: 'Wrong username or password.', wrong_password: 'Wrong password.',
-    not_found: 'Not found.', too_deep: 'Subtasks cannot have subtasks.', cannot_delete_self: "You can't delete yourself.",
+    not_found: 'Not found.', too_deep: 'Subtasks cannot have subtasks.', cannot_delete_self: "You can't delete yourself.", before_start: 'Must not be before the start.',
     rate_limited: 'Too many attempts. Wait a minute and try again.', generic: 'Something went wrong.',
   },
 }

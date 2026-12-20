@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- Runtime data (SQLite database, cookie keys) is not part of the project. -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);app-data/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);app-data*/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>

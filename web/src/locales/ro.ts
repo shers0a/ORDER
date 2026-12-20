@@ -2,7 +2,7 @@ import type { Messages } from './en'
 
 const ro: Messages = {
   app: { name: 'ORDER', loading: 'Se încarcă…', offline: 'Serverul nu răspunde. Tunelul sau VPN-ul e pornit?', retry: 'Reîncearcă' },
-  nav: { dashboard: 'Panou', tasks: 'Sarcini', settings: 'Setări', admin: 'Utilizatori' },
+  nav: { dashboard: 'Panou', tasks: 'Sarcini', calendar: 'Calendar', settings: 'Setări', admin: 'Utilizatori' },
   common: {
     save: 'Salvează', cancel: 'Anulează', delete: 'Șterge', confirmDelete: 'Sigur ștergi?', add: 'Adaugă', close: 'Închide',
     edit: 'Editează', saved: 'Salvat',
@@ -24,6 +24,7 @@ const ro: Messages = {
     morning: 'Bună dimineața, {{name}}', afternoon: 'Bună ziua, {{name}}', evening: 'Bună seara, {{name}}',
     today: 'Azi', upcoming: 'Urmează', activity: 'Activitate', allTasks: 'Toate sarcinile →',
     nothingToday: 'Nimic de făcut azi. Bucură-te.', nothingUpcoming: 'Nimic programat.',
+    agenda: 'Program', nothingScheduled: 'Niciun eveniment azi.', openCalendar: 'Calendar →',
   },
   heatmap: {
     total_one: '{{count}} acțiune în această perioadă', total_few: '{{count}} acțiuni în această perioadă',
@@ -51,6 +52,16 @@ const ro: Messages = {
     overdue: 'Întârziată', today: 'Azi', tomorrow: 'Mâine', yesterday: 'Ieri',
     completedOn: 'Terminată {{date}}', reopen: 'Redeschide',
   },
+  calendar: {
+    views: { month: 'Lună', week: 'Săptămână', day: 'Zi' },
+    today: 'Azi', previous: 'Înapoi', next: 'Înainte',
+    newEvent: 'Eveniment nou', editEvent: 'Editează evenimentul',
+    title: 'Titlu', allDay: 'Toată ziua', start: 'Începe', end: 'Se termină', location: 'Loc', description: 'Descriere',
+    color: 'Culoare', repeatUntil: 'Până la', forever: 'Mereu',
+    seriesNote: 'Evenimentul se repetă: modificările se aplică tuturor aparițiilor.',
+    more: 'încă {{count}}', nothingThisDay: 'Nimic în această zi.',
+    weekNumber: 'Săptămâna {{n}}',
+  },
   settings: {
     profile: 'Profil', language: 'Limbă', timeZone: 'Fus orar',
     password: 'Schimbă parola', currentPassword: 'Parola actuală', newPassword: 'Parola nouă',
@@ -64,7 +75,7 @@ const ro: Messages = {
   errors: {
     invalid: 'Valoarea nu este validă.', taken: 'Este deja folosit.', too_short: 'Prea scurtă: cel puțin 8 caractere.',
     too_long: 'Prea lung.', wrong_credentials: 'Utilizator sau parolă greșite.', wrong_password: 'Parolă greșită.',
-    not_found: 'Nu a fost găsit.', too_deep: 'Subsarcinile nu pot avea subsarcini.', cannot_delete_self: 'Nu te poți șterge pe tine.',
+    not_found: 'Nu a fost găsit.', too_deep: 'Subsarcinile nu pot avea subsarcini.', cannot_delete_self: 'Nu te poți șterge pe tine.', before_start: 'Nu poate fi înainte de început.',
     rate_limited: 'Prea multe încercări. Așteaptă un minut și încearcă din nou.', generic: 'Ceva n-a mers.',
   },
 }

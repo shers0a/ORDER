@@ -10,7 +10,7 @@ web/dist/
 src/Order.Api/wwwroot/
 
 # Runtime data: SQLite database and cookie keys. Never commit.
-app-data/
+app-data*/
 *.db
 *.db-shm
 *.db-wal

@@ -4,10 +4,14 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { useMe } from '../auth'
+import { useCalendar } from '../calendar'
+import { EventDialog } from '../components/EventDialog'
 import { Heatmap } from '../components/Heatmap'
 import { TaskRow } from '../components/TaskRow'
+import { todayIn } from '../dates'
+import { AgendaEvent } from './Calendar'
 import { useTasks } from '../todo'
-import type { Heatmap as HeatmapData, Module } from '../types'
+import type { CalendarEvent, Heatmap as HeatmapData, Module } from '../types'
 
 const modules: Module[] = ['todo', 'calendar', 'finance', 'notes', 'journal']
 
@@ -31,6 +35,8 @@ export function Dashboard() {
       </header>
 
       <div className="grid">
+        <AgendaCard />
+
         <section className="card">
           <div className="card-head">
             <h2>{t('dashboard.today')}</h2>
@@ -58,6 +64,33 @@ export function Dashboard() {
         <ActivityCard />
       </div>
     </div>
+  )
+}
+
+/** Today's events, from the calendar. */
+function AgendaCard() {
+  const { t } = useTranslation()
+  const me = useMe()
+  const today = todayIn(me.timeZone)
+  const calendar = useCalendar(today, today)
+  const [editing, setEditing] = useState<CalendarEvent | null>(null)
+  const events = calendar.data?.events ?? []
+
+  return (
+    <section className="card">
+      <div className="card-head">
+        <h2>{t('dashboard.agenda')}</h2>
+        <Link to="/calendar" className="muted">{t('dashboard.openCalendar')}</Link>
+      </div>
+      {events.length ? (
+        <ul className="agenda-list">
+          {events.map((o) => <AgendaEvent key={o.event.id + o.start} o={o} day={today} onOpen={(x) => setEditing(x.event)} />)}
+        </ul>
+      ) : (
+        <p className="empty">{calendar.isPending ? t('app.loading') : t('dashboard.nothingScheduled')}</p>
+      )}
+      {editing && <EventDialog event={editing} onClose={() => setEditing(null)} />}
+    </section>
   )
 }
 
