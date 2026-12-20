@@ -59,3 +59,26 @@ export type Heatmap = {
   currentStreak: number
   longestStreak: number
 }
+
+/** Wall-clock times without an offset, e.g. "2026-12-21T09:30:00", in the user's time zone. */
+export type CalendarEvent = {
+  id: string
+  title: string
+  description: string | null
+  location: string | null
+  start: string
+  end: string
+  allDay: boolean
+  color: string | null
+  repeat: Repeat
+  repeatInterval: number
+  repeatUntil: string | null
+}
+
+export type EventInput = Omit<CalendarEvent, 'id'>
+
+export type Occurrence = { start: string; end: string; event: CalendarEvent }
+
+export type TaskDue = { id: string; title: string; dueDate: string; status: TodoStatus; priority: number; listId: string | null }
+
+export type CalendarData = { from: string; to: string; events: Occurrence[]; tasks: TaskDue[] }

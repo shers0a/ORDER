@@ -9,6 +9,7 @@ public class AppDb(DbContextOptions<AppDb> options, ICurrentUser currentUser) : 
     public DbSet<ActivityEvent> ActivityEvents => Set<ActivityEvent>();
     public DbSet<TodoList> TodoLists => Set<TodoList>();
     public DbSet<TodoItem> TodoItems => Set<TodoItem>();
+    public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
 
     // Read by the query filters on every query: a user only ever sees their own rows.
     private Guid? CurrentUserId => currentUser.UserId;
@@ -31,6 +32,11 @@ public class AppDb(DbContextOptions<AppDb> options, ICurrentUser currentUser) : 
         item.HasOne<TodoList>().WithMany().HasForeignKey(i => i.ListId).OnDelete(DeleteBehavior.SetNull);
         item.HasOne<TodoItem>().WithMany().HasForeignKey(i => i.ParentId).OnDelete(DeleteBehavior.Cascade);
         item.HasIndex(i => new { i.UserId, i.Status, i.DueDate });
+
+        var ev = Owned<CalendarEvent>(b);
+        ev.Property(e => e.Title).HasMaxLength(200);
+        ev.Property(e => e.Location).HasMaxLength(200);
+        ev.HasIndex(e => new { e.UserId, e.Start });
     }
 
     /// <summary>Per-user filter, plus delete-with-user, for a user-owned entity.</summary>

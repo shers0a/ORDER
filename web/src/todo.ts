@@ -15,12 +15,13 @@ export function useLists() {
   return useQuery({ queryKey: ['todo', 'lists'], queryFn: () => api.get<TodoList[]>('/api/todo/lists') })
 }
 
-/** Every task change can move tasks between views, list counts and the activity chart: refresh them all. */
+/** Every task change can move tasks between views, list counts, the calendar and the activity chart: refresh them all. */
 function useInvalidate() {
   const qc = useQueryClient()
   return () => Promise.all([
     qc.invalidateQueries({ queryKey: ['todo'] }),
     qc.invalidateQueries({ queryKey: ['activity'] }),
+    qc.invalidateQueries({ queryKey: ['calendar'] }), // tasks with a due date show on the calendar
   ])
 }
 
@@ -33,7 +34,7 @@ export function useTaskMutations() {
       onSuccess,
     }),
     toggle: useMutation({
-      mutationFn: (item: TodoItem) =>
+      mutationFn: (item: Pick<TodoItem, 'id' | 'status'>) =>
         api.post(`/api/todo/items/${item.id}/${item.status === 'done' ? 'reopen' : 'complete'}`),
       onSuccess,
     }),

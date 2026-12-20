@@ -5,6 +5,7 @@ import { MeContext, useStatus } from './auth'
 import { Layout } from './components/Layout'
 import { Admin } from './pages/Admin'
 import { AuthPage } from './pages/AuthPage'
+import { Calendar } from './pages/Calendar'
 import { Dashboard } from './pages/Dashboard'
 import { Settings } from './pages/Settings'
 import { Tasks } from './pages/Tasks'
@@ -36,6 +37,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route index element={<Dashboard />} />
           <Route path="tasks" element={<Tasks />} />
+          <Route path="calendar" element={<Calendar />} />
           <Route path="settings" element={<Settings />} />
           {user.isAdmin && <Route path="admin" element={<Admin />} />}
           <Route path="*" element={<Navigate to="/" replace />} />

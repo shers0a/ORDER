@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Order.Api.Activity;
 using Order.Api.Auth;
+using Order.Api.Calendar;
 using Order.Api.Data;
 using Order.Api.Todo;
 
@@ -60,7 +61,16 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    scope.ServiceProvider.GetRequiredService<AppDb>().Database.Migrate();
+    var db = scope.ServiceProvider.GetRequiredService<AppDb>();
+    db.Database.Migrate();
+
+    // Demo accounts for manual testing: the "demo" launch profile, never in production.
+    if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Order:SeedDemo"))
+    {
+        await Order.Api.Dev.DemoSeed.SeedAsync(db,
+            scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>(),
+            scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DemoSeed"));
+    }
 }
 
 app.UseExceptionHandler();
@@ -75,6 +85,7 @@ app.MapAuth();
 app.MapAdmin();
 app.MapActivity();
 app.MapTodo();
+app.MapCalendar();
 
 // Unknown API paths are 404s; every other path is a page of the web app.
 app.Map("/api/{**rest}", () => Results.NotFound());

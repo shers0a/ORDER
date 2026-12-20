@@ -1,6 +1,6 @@
 **/bin
 **/obj
 **/node_modules
-**/app-data
+**/app-data*
 src/Order.Api/wwwroot
 .git

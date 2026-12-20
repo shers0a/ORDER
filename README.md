@@ -3,8 +3,9 @@
 A self-hosted life dashboard for a few people on a private server: tasks, calendar, finance, notes, journal, and a
 GitHub-style activity chart. Each person has their own account and their data is private to them.
 
-**Status:** foundation, plus the to-do module. Accounts (admin + users), English/Romanian, dashboard with activity
-heatmap, tasks (lists, tags, subtasks, priorities, repeating tasks). Calendar, finance, notes and journal come next.
+**Status:** accounts (admin + users), English/Romanian, dashboard with activity heatmap, tasks (lists, tags,
+subtasks, priorities, repeating tasks), calendar (month/week/day, repeating events, tasks shown on their due date).
+Finance, notes and journal come next.
 
 ## Stack
 
@@ -40,6 +41,25 @@ dotnet tool run dotnet-ef migrations add Name -p src/Order.Api -o Data/Migration
 
 Migrations run automatically when the API starts.
 
+### Demo accounts (manual testing)
+
+```bash
+dotnet run --project src/Order.Api --launch-profile demo     # http://localhost:5080
+```
+
+The `demo` profile uses its own data folder (`src/Order.Api/app-data-demo/`), so your own development data is never
+touched. On first start it creates three accounts with sample tasks, events and a year of activity, dated relative to
+today:
+
+| Username | Role | Language | Data |
+|---|---|---|---|
+| `admin` | admin | English | everything: lists, overdue/today/upcoming/repeating tasks, subtasks, overlapping and multi-day events |
+| `ana` | user | Romanian | some tasks and events |
+| `mihai` | user | English | almost empty, for empty states |
+
+All three use the password `demo-pass` (defined in `src/Order.Api/Dev/DemoSeed.cs`). To start over, stop the app and
+delete `src/Order.Api/app-data-demo/`. Seeding only ever runs in Development, into an empty database.
+
 ## Deploy on the server
 
 ```bash
@@ -64,6 +84,8 @@ src/Order.Api/
   Auth/        accounts, sessions, admin user management
   Activity/    activity log + heatmap/streaks (every module records into it)
   Todo/        to-do lists and tasks
+  Calendar/    events, repeating-event expansion
+  Dev/         demo accounts (Development only)
   Data/        entities, DbContext (per-user query filters), migrations
 tests/Order.Api.Tests/   integration tests against the real app and a temp database
 web/src/
