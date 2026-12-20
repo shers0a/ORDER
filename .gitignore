@@ -1,0 +1,16 @@
+# .NET
+bin/
+obj/
+*.user
+
+# Web
+node_modules/
+web/dist/
+# Built from web/ by `npm run build`
+src/Order.Api/wwwroot/
+
+# Runtime data: SQLite database and cookie keys. Never commit.
+app-data/
+*.db
+*.db-shm
+*.db-wal

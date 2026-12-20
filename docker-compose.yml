@@ -1,0 +1,12 @@
+services:
+  order:
+    build: .
+    restart: unless-stopped
+    # 127.0.0.1 only: reachable through an SSH tunnel (or a VPN, if you change it to the VPN's address), never the LAN or internet.
+    ports:
+      - "127.0.0.1:5080:8080"
+    volumes:
+      - order-data:/data
+
+volumes:
+  order-data:

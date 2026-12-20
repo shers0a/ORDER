@@ -1,0 +1,57 @@
+using Microsoft.EntityFrameworkCore;
+using Order.Api.Auth;
+
+namespace Order.Api.Data;
+
+public class AppDb(DbContextOptions<AppDb> options, ICurrentUser currentUser) : DbContext(options)
+{
+    public DbSet<User> Users => Set<User>();
+    public DbSet<ActivityEvent> ActivityEvents => Set<ActivityEvent>();
+    public DbSet<TodoList> TodoLists => Set<TodoList>();
+    public DbSet<TodoItem> TodoItems => Set<TodoItem>();
+
+    // Read by the query filters on every query: a user only ever sees their own rows.
+    private Guid? CurrentUserId => currentUser.UserId;
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        b.Entity<User>(e =>
+        {
+            e.HasIndex(u => u.Username).IsUnique();
+            e.Property(u => u.Username).HasMaxLength(32);
+            e.Property(u => u.DisplayName).HasMaxLength(64);
+        });
+
+        Owned<ActivityEvent>(b).HasIndex(a => new { a.UserId, a.Day });
+
+        Owned<TodoList>(b).Property(l => l.Name).HasMaxLength(100);
+
+        var item = Owned<TodoItem>(b);
+        item.Property(i => i.Title).HasMaxLength(500);
+        item.HasOne<TodoList>().WithMany().HasForeignKey(i => i.ListId).OnDelete(DeleteBehavior.SetNull);
+        item.HasOne<TodoItem>().WithMany().HasForeignKey(i => i.ParentId).OnDelete(DeleteBehavior.Cascade);
+        item.HasIndex(i => new { i.UserId, i.Status, i.DueDate });
+    }
+
+    /// <summary>Per-user filter, plus delete-with-user, for a user-owned entity.</summary>
+    private Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T> Owned<T>(ModelBuilder b) where T : class, IUserOwned
+    {
+        var e = b.Entity<T>();
+        e.HasQueryFilter(x => x.UserId == CurrentUserId);
+        e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        return e;
+    }
+
+    public override Task<int> SaveChangesAsync(CancellationToken ct = default)
+    {
+        foreach (var entry in ChangeTracker.Entries<IUserOwned>())
+        {
+            if (entry.State == EntityState.Added && entry.Entity.UserId == Guid.Empty)
+            {
+                entry.Entity.UserId = currentUser.UserId
+                    ?? throw new InvalidOperationException("Saving user data with nobody signed in.");
+            }
+        }
+        return base.SaveChangesAsync(ct);
+    }
+}
