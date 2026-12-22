@@ -2,13 +2,12 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api'
 import { displayDay } from '../dates'
-import { formatMoney, parseAmount, parseRate, useCategories, useFinanceMutations, useRates } from '../finance'
+import { eventColors } from '../calendar'
+import { currencyCodes, formatMoney, parseAmount, parseRate, useCategories, useFinanceMutations, useRates } from '../finance'
 import { notify } from '../toast'
 import type { FinanceEntry, MoneyKind } from '../types'
 import { Dialog } from './Dialog'
 import { ErrorText, Field, FormError } from './Field'
-
-const common = ['RON', 'EUR', 'USD', 'GBP']
 
 /** Adds money in or out on `day`, or edits `entry`. */
 export function EntryDialog({ entry, day: initialDay, onClose, onSaved }: {
@@ -43,9 +42,11 @@ export function EntryDialog({ entry, day: initialDay, onClose, onSaved }: {
 
   const amountBad = amount === null || amount <= 0
   const rateBad = rateText !== null && currency !== 'RON' && rate === null
-  const currencies = [...common, ...Object.keys(rates.data?.rates ?? {}).filter((c) => !common.includes(c))]
+  const currencies = [...currencyCodes, ...Object.keys(rates.data?.rates ?? {}).filter((c) => !currencyCodes.includes(c))]
   if (!currencies.includes(currency)) currencies.push(currency)
   const options = categories.data?.filter((c) => c.kind === kind) ?? []
+  // Deleted on another device while the form was open: back to none, as the list shows.
+  const chosenId = !categories.data || options.some((c) => c.id === categoryId) ? categoryId : null
 
   const switchKind = (k: MoneyKind) => {
     setKind(k)
@@ -58,9 +59,9 @@ export function EntryDialog({ entry, day: initialDay, onClose, onSaved }: {
     setTried(true)
     if (amountBad || rateBad) return
     try {
-      let category = categoryId
+      let category = chosenId
       if (newCategory?.trim()) {
-        category = (await saveCategory.mutateAsync({ input: { name: newCategory.trim(), kind, color: null } })).id
+        category = (await saveCategory.mutateAsync({ input: { name: newCategory.trim(), kind, color: eventColors.find((c) => !options.some((o) => o.color === c)) ?? null } })).id
         // Kept even if saving the entry fails next, so a second try doesn't create it twice.
         setCategoryId(category)
         setNewCategory(null)
@@ -114,7 +115,7 @@ export function EntryDialog({ entry, day: initialDay, onClose, onSaved }: {
                 </select>
               </label>
             </div>
-            {tried && amountBad ? <ErrorText code="invalid_amount" /> : save.error instanceof ApiError && save.error.code('amount') && <ErrorText code="invalid_amount" />}
+            {tried && amountBad ? <ErrorText code="invalid_amount" /> : save.error instanceof ApiError && save.error.code('amount') && <ErrorText code={save.error.code('amount')!} />}
             {currency !== 'RON' && (
               <div className="rate small">
                 {!amountBad && rate !== null && <b>= {formatMoney(amount * rate, 'RON', locale)}</b>}
@@ -150,7 +151,7 @@ export function EntryDialog({ entry, day: initialDay, onClose, onSaved }: {
           <div className="field">
             <span className="field-label">{t('finance.category')}</span>
             {newCategory === null ? (
-              <select aria-label={t('finance.category')} value={categoryId ?? ''}
+              <select aria-label={t('finance.category')} value={chosenId ?? ''}
                 onChange={(e) => (e.target.value === '+' ? setNewCategory('') : setCategoryId(e.target.value || null))}>
                 <option value="">{t('finance.noCategory')}</option>
                 {options.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -163,12 +164,13 @@ export function EntryDialog({ entry, day: initialDay, onClose, onSaved }: {
                 <button type="button" className="btn" onClick={() => setNewCategory(null)}>{t('common.cancel')}</button>
               </div>
             )}
+            {save.error instanceof ApiError && save.error.code('categoryId') && <ErrorText code="category_gone" />}
           </div>
 
           <Field label={t('finance.note')} name="note" value={note} maxLength={500} placeholder={t('finance.noteHint')}
             onChange={(e) => setNote(e.target.value)} error={save.error} />
 
-          <FormError error={saveCategory.error ?? save.error ?? remove.error} fields={saveCategory.error ? [] : ['amount', 'day', 'note']} />
+          <FormError error={saveCategory.error ?? save.error ?? remove.error} fields={saveCategory.error ? [] : ['amount', 'day', 'note', 'categoryId']} />
           <div className="row">
             <button className="btn btn-primary" disabled={save.isPending || saveCategory.isPending}>{t('common.save')}</button>
             <button type="button" className="btn" onClick={close}>{t('common.cancel')}</button>

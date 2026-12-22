@@ -19,6 +19,12 @@ export function useRates() {
   return useQuery({ queryKey: ['finance', 'rates'], queryFn: () => api.get<Rates>('/api/finance/rates') })
 }
 
+/** What the central bank publishes, for when no rates have arrived yet: any of these can be entered with a typed rate. */
+export const currencyCodes = [
+  'RON', 'EUR', 'USD', 'GBP', 'AED', 'AUD', 'BRL', 'CAD', 'CHF', 'CNY', 'CZK', 'DKK', 'EGP', 'HKD', 'HUF', 'IDR', 'ILS', 'INR',
+  'ISK', 'JPY', 'KRW', 'MDL', 'MXN', 'MYR', 'NOK', 'NZD', 'PHP', 'PLN', 'RSD', 'RUB', 'SEK', 'SGD', 'THB', 'TRY', 'UAH', 'ZAR',
+]
+
 export type CategoryInput = Pick<FinanceCategory, 'name' | 'kind' | 'color'>
 
 export function useFinanceMutations() {
@@ -49,24 +55,19 @@ export function useFinanceMutations() {
 /** "1,234.50 RON" in English, "1.234,50 RON" in Romanian. */
 export function formatMoney(amount: number, currency: string, locale: string, decimals = 2) {
   const n = new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: 'always' }).format(amount)
-  return `${n} ${currency}`
+  return `${n.replace('-', '−')} ${currency}`
 }
 
 /**
  * An amount as people type it, in either language: "12.5", "12,50", "1.234,50", "1,234.50", "1 234". Null if it isn't
- * one. With only one kind of separator, exactly three digits after it mean thousands: "1.234" is 1234.
+ * clearly one. A separator before exactly three digits means thousands, so "1.234" is 1234; but "0.500" and
+ * "1.234.5" are typos, not guesses to make with someone's money.
  */
 export function parseAmount(text: string): number | null {
-  const s = text.replace(/\s/g, '')
-  if (!/^\d[\d.,]*$/.test(s)) return null
-  const last = Math.max(s.lastIndexOf('.'), s.lastIndexOf(','))
-  if (last < 0) return Number(s)
-  const separators = s.match(/[.,]/g)!
-  const mixed = new Set(separators).size > 1
-  const thousands = !mixed && (separators.length > 1 || s.length - last - 1 === 3)
-  const whole = (thousands ? s : s.slice(0, last)).replace(/[.,]/g, '')
-  const cents = thousands ? '' : s.slice(last + 1)
-  return cents.length > 2 ? null : Number(`${whole}.${cents || '0'}`)
+  const s = text.trim().replace(/(?<=\d)\s(?=\d{3}(?!\d))/g, '')
+  const m = /^(\d+|[1-9]\d{0,2}(?:\.\d{3})+)(?:,(\d{0,2}))?$/.exec(s) // 1.234,50
+    ?? /^(\d+|[1-9]\d{0,2}(?:,\d{3})+)(?:\.(\d{0,2}))?$/.exec(s) // 1,234.50
+  return m && Number(`${m[1].replace(/[.,]/g, '')}.${m[2] || '0'}`)
 }
 
 /** An exchange rate: always a plain decimal, with a point or a comma. */

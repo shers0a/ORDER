@@ -23,7 +23,10 @@ public record EntryDto(
         e.Id, e.Kind, e.AmountCents / 100m, e.Currency, e.Rate, e.RateDay, e.RonCents / 100m, e.Day, e.Note, e.CategoryId);
 }
 
-/// <summary>Rate: leave it out for the newest central bank rate (or, when editing, to keep the entry's own).</summary>
+/// <summary>
+/// Rate: leave it out for the central bank's: the newest or, when editing without changing the currency, the one the
+/// entry already has. A rate typed earlier is only kept by sending it again.
+/// </summary>
 public record EntryInput(
     MoneyKind Kind, decimal Amount, string Currency, DateOnly Day, string? Note, Guid? CategoryId, decimal? Rate);
 
@@ -38,6 +41,15 @@ public static class FinanceEndpoints
 {
     private const decimal MaxAmount = 1_000_000_000;
     private const decimal MaxRate = 1_000_000;
+
+    /// <summary>Per entry, in RON: keeps a year's sum far inside what SQLite and JavaScript count exactly.</summary>
+    private const decimal MaxRon = 1_000_000_000;
+
+    /// <summary>
+    /// One category change at a time, so two devices can't both pass the "name is free" check. The app is a single
+    /// process; the check itself needs Romanian casing rules that a SQLite index doesn't have.
+    /// </summary>
+    private static readonly SemaphoreSlim CategoryGate = new(1, 1);
 
     public static void MapFinance(this IEndpointRouteBuilder app)
     {
@@ -132,17 +144,20 @@ public static class FinanceEndpoints
         if (!isRon)
         {
             if (input.Rate is { } own) (rate, rateDay) = (own, null);
-            else if (entry.Currency == currency) (rate, rateDay) = (entry.Rate, entry.RateDay);
+            else if (entry.Currency == currency && entry.RateDay is not null) (rate, rateDay) = (entry.Rate, entry.RateDay);
             else if ((await RateStore.LatestAsync(db)).Find(r => r.Currency == currency) is { } latest) (rate, rateDay) = (latest.Rate, latest.Day);
             else return errors.Add("rate", "no_rate");
         }
+
+        var ron = input.Amount * rate;
+        if (ron > MaxRon) return errors.Add("amount", "too_large");
 
         entry.Kind = input.Kind;
         entry.AmountCents = (long)(input.Amount * 100);
         entry.Currency = currency;
         entry.Rate = rate;
         entry.RateDay = rateDay;
-        entry.RonCents = (long)decimal.Round(input.Amount * rate * 100, 0, MidpointRounding.AwayFromZero);
+        entry.RonCents = (long)decimal.Round(ron * 100, 0, MidpointRounding.AwayFromZero);
         entry.Day = input.Day;
         entry.Note = string.IsNullOrWhiteSpace(input.Note) ? null : input.Note.Trim();
         entry.CategoryId = input.CategoryId;
@@ -156,36 +171,51 @@ public static class FinanceEndpoints
 
     private static async Task<Results<Ok<CategoryDto>, ValidationProblem>> CreateCategory(CategoryInput input, AppDb db)
     {
-        var errors = await ValidateAsync(input, db, null);
-        if (errors.Any) return errors.Problem();
-        var category = new FinanceCategory { Name = input.Name.Trim(), Kind = input.Kind, Color = NormalizeColor(input.Color) };
-        db.FinanceCategories.Add(category);
-        await db.SaveChangesAsync();
-        return TypedResults.Ok(CategoryDto.From(category));
+        await CategoryGate.WaitAsync();
+        try
+        {
+            var errors = await ValidateAsync(input, db, null);
+            if (errors.Any) return errors.Problem();
+            var category = new FinanceCategory { Name = input.Name.Trim(), Kind = input.Kind, Color = NormalizeColor(input.Color) };
+            db.FinanceCategories.Add(category);
+            await db.SaveChangesAsync();
+            return TypedResults.Ok(CategoryDto.From(category));
+        }
+        finally { CategoryGate.Release(); }
     }
 
     /// <summary>A starting set in the user's language, for someone who has no categories yet.</summary>
     private static async Task<List<CategoryDto>> CreateDefaults(AppDb db, UserContext me)
     {
-        if (!await db.FinanceCategories.AnyAsync())
+        await CategoryGate.WaitAsync();
+        try
         {
-            db.FinanceCategories.AddRange(DefaultCategories.For((await me.GetAsync()).Language));
-            await db.SaveChangesAsync();
+            if (!await db.FinanceCategories.AnyAsync())
+            {
+                db.FinanceCategories.AddRange(DefaultCategories.For((await me.GetAsync()).Language));
+                await db.SaveChangesAsync();
+            }
+            return await Categories(db);
         }
-        return await Categories(db);
+        finally { CategoryGate.Release(); }
     }
 
     /// <summary>Renames or recolors. The kind stays: entries of the other kind can't move with it.</summary>
     private static async Task<Results<Ok<CategoryDto>, NotFound, ValidationProblem>> UpdateCategory(Guid id, CategoryInput input, AppDb db)
     {
-        var category = await db.FinanceCategories.SingleOrDefaultAsync(c => c.Id == id);
-        if (category is null) return TypedResults.NotFound();
-        var errors = await ValidateAsync(input with { Kind = category.Kind }, db, id);
-        if (errors.Any) return errors.Problem();
-        category.Name = input.Name.Trim();
-        category.Color = NormalizeColor(input.Color);
-        await db.SaveChangesAsync();
-        return TypedResults.Ok(CategoryDto.From(category));
+        await CategoryGate.WaitAsync();
+        try
+        {
+            var category = await db.FinanceCategories.SingleOrDefaultAsync(c => c.Id == id);
+            if (category is null) return TypedResults.NotFound();
+            var errors = await ValidateAsync(input with { Kind = category.Kind }, db, id);
+            if (errors.Any) return errors.Problem();
+            category.Name = input.Name.Trim();
+            category.Color = NormalizeColor(input.Color);
+            await db.SaveChangesAsync();
+            return TypedResults.Ok(CategoryDto.From(category));
+        }
+        finally { CategoryGate.Release(); }
     }
 
     /// <summary>Its entries stay, without a category.</summary>
@@ -193,6 +223,10 @@ public static class FinanceEndpoints
         await db.FinanceCategories.Where(c => c.Id == id).ExecuteDeleteAsync() == 0 ? TypedResults.NotFound() : TypedResults.NoContent();
 
     private static string? NormalizeColor(string? color) => string.IsNullOrWhiteSpace(color) ? null : color.Trim().ToLowerInvariant();
+
+    /// <summary>What a name looks like to a reader: older keyboards type ş and ţ with a cedilla instead of ș and ț.</summary>
+    private static string Look(string name) =>
+        name.Normalize().Replace('ş', 'ș').Replace('Ş', 'Ș').Replace('ţ', 'ț').Replace('Ţ', 'Ț');
 
     private static async Task<Errors> ValidateAsync(CategoryInput input, AppDb db, Guid? self)
     {
@@ -203,7 +237,7 @@ public static class FinanceEndpoints
             .When(!CalendarEndpoints.IsColor(NormalizeColor(input.Color)), "color", "invalid");
         // Compared here, not in SQL: SQLite only ignores case for ASCII, and "Întreținere" is a category.
         var others = await db.FinanceCategories.Where(c => c.Kind == input.Kind && c.Id != self).Select(c => c.Name).ToListAsync();
-        return errors.When(others.Contains(name, StringComparer.InvariantCultureIgnoreCase), "name", "taken");
+        return errors.When(others.Select(Look).Contains(Look(name), StringComparer.InvariantCultureIgnoreCase), "name", "taken");
     }
 }
 

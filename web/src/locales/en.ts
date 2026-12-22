@@ -87,6 +87,7 @@ const en = {
   oops: {
     noDateTitle: 'Oops! No such date.',
     noDate: 'We flipped through every page of the calendar, and “{{value}}” isn’t on any of them.',
+    noMonth: 'We checked every receipt in the drawer, and “{{value}}” isn’t a month on any of them.',
     backToCalendar: 'Back to the calendar', backToFinance: 'Back to finance',
     crashTitle: 'Oops! Something broke.',
     crash: 'This page tripped over its own feet. The rest of ORDER is fine.',
@@ -108,7 +109,8 @@ const en = {
     not_found: 'Not found.', too_deep: 'Subtasks cannot have subtasks.', cannot_delete_self: "You can't delete yourself.", before_start: 'Must not be before the start.',
     rate_limited: 'Too many attempts. Wait a minute and try again.', generic: 'Something went wrong.',
     offline: "Can't reach the server. Is the tunnel or VPN up?",
-    invalid_amount: 'Enter an amount above zero, with at most two decimals.', no_rate: 'No exchange rate for this currency yet: type one.',
+    too_large: 'That is over a billion RON. Too much for one entry.', category_gone: 'That category was deleted. Pick another one.',
+    invalid_amount: 'Enter an amount above zero, like 12.50 or 1,250.50.', no_rate: 'No exchange rate for this currency yet: type one.',
     title: 'Error', fields: { title: 'Title', name: 'Name', notes: 'Notes', tags: 'Tags', dueDate: 'Due date', from: 'From', to: 'To' },
     http: {
       0: 'Offline', 400: 'Bad request', 403: 'Not allowed', 404: 'Not found', 409: 'Conflict', 413: 'Too large',

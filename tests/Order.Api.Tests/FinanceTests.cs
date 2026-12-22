@@ -53,6 +53,10 @@ public class FinanceTests
         Assert.Equal(60m, (await (await c.PostAsJsonAsync("/api/finance/entries", Entry(10, "EUR"))).Read<EntryDto>()).Ron);
         var own = await (await c.PostAsJsonAsync("/api/finance/entries", Entry(10, "EUR", rate: 5.5m))).Read<EntryDto>();
         Assert.Equal((55m, (DateOnly?)null), (own.Ron, own.RateDay));
+
+        // Leaving the typed rate out goes back to the bank's.
+        var back = await (await c.PutAsJsonAsync($"/api/finance/entries/{own.Id}", Entry(10, "EUR"))).Read<EntryDto>();
+        Assert.Equal((60m, new DateOnly(2026, 12, 22)), (back.Ron, back.RateDay));
     }
 
     [Fact]
@@ -117,6 +121,8 @@ public class FinanceTests
 
         Assert.Equal(HttpStatusCode.OK, (await c.PostAsJsonAsync("/api/finance/categories", new { name = "Întreținere", kind = "expense" })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsJsonAsync("/api/finance/categories", new { name = "întreținere", kind = "expense" })).StatusCode);
+        // The same word with old-style cedillas (ţ, U+0163).
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsJsonAsync("/api/finance/categories", new { name = "Între\u0163inere", kind = "expense" })).StatusCode);
         // An income can't go into an expense category.
         Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsJsonAsync("/api/finance/entries", Entry(5, kind: "income", categoryId: defaults[0].Id))).StatusCode);
 
@@ -138,7 +144,18 @@ public class FinanceTests
         }) Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsJsonAsync("/api/finance/entries", bad)).StatusCode);
         foreach (var month in new[] { "garbage", "2026-13", "9999-01", "0001-01", "1000-01" })
             Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync($"/api/finance/month?month={month}")).StatusCode);
-        // The largest amount at the largest rate still fits.
-        (await c.PostAsJsonAsync("/api/finance/entries", Entry(1_000_000_000, "EUR", rate: 1_000_000))).EnsureSuccessStatusCode();
+        // A billion RON is the most one entry can be worth.
+        (await c.PostAsJsonAsync("/api/finance/entries", Entry(1_000_000_000))).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsJsonAsync("/api/finance/entries", Entry(1_000_000_000, "EUR", rate: 1.01m))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Categories_CreatedAtTheSameTime_AreNotDoubled()
+    {
+        using var app = new TestApp();
+        var c = await app.SetupAdminAsync();
+        await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => c.PostAsync("/api/finance/categories/defaults", null)));
+        await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => c.PostAsJsonAsync("/api/finance/categories", new { name = "Pets", kind = "expense" })));
+        Assert.Equal(10, (await (await c.GetAsync("/api/finance/categories")).Read<List<CategoryDto>>()).Count);
     }
 }

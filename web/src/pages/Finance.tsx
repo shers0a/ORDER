@@ -152,7 +152,7 @@ function EntryList({ entries, categories, onOpen }: {
               <button className="entry" onClick={() => onOpen(e)}>
                 <i className="entry-dot" style={evStyle(category ? category.color : 'gray')} aria-hidden />
                 <span className="entry-text">
-                  {e.note ?? category?.name ?? t(`finance.kinds.${e.kind}`)}
+                  <span className="entry-note">{e.note ?? category?.name ?? t(`finance.kinds.${e.kind}`)}</span>
                   {e.note && category && category.name !== e.note && <span className="muted small">{category.name}</span>}
                 </span>
                 <span className={`entry-amount ${e.kind}`}>
@@ -173,11 +173,19 @@ function EntryList({ entries, categories, onOpen }: {
 function CategoriesDialog({ categories, onClose }: { categories: FinanceCategory[]; onClose: () => void }) {
   const { t } = useTranslation()
   const [editing, setEditing] = useState<{ category?: FinanceCategory; kind: MoneyKind } | null>(null)
+  const [last, setLast] = useState('') // back in the list, focus returns to the category that was open
+  const edit = (kind: MoneyKind, category?: FinanceCategory) => {
+    setLast(category?.id ?? kind)
+    setEditing({ category, kind })
+  }
   return (
     <Dialog label={t('finance.categories')} onClose={onClose}>
       {(close) =>
         editing ? (
-          <CategoryForm key={editing.category?.id ?? 'new'} {...editing} onDone={() => setEditing(null)} />
+          <CategoryForm key={editing.category?.id ?? 'new'} {...editing} onDone={(deleted) => {
+            if (deleted) setLast(editing.kind)
+            setEditing(null)
+          }} />
         ) : (
           <div className="form">
             <h2>{t('finance.categories')}</h2>
@@ -186,11 +194,11 @@ function CategoriesDialog({ categories, onClose }: { categories: FinanceCategory
                 <span className="field-label">{t(`finance.kinds.${kind}`)}</span>
                 <div className="category-chips">
                   {categories.filter((c) => c.kind === kind).map((c) => (
-                    <button key={c.id} className="btn btn-small" onClick={() => setEditing({ category: c, kind })}>
+                    <button key={c.id} className="btn btn-small" autoFocus={last === c.id} onClick={() => edit(kind, c)}>
                       <i className="entry-dot" style={evStyle(c.color)} aria-hidden /> {c.name}
                     </button>
                   ))}
-                  <button className="btn btn-small" onClick={() => setEditing({ kind })}>+ {t('finance.newCategory')}</button>
+                  <button className="btn btn-small" autoFocus={last === kind} onClick={() => edit(kind)}>+ {t('finance.newCategory')}</button>
                 </div>
               </div>
             ))}
@@ -202,18 +210,18 @@ function CategoriesDialog({ categories, onClose }: { categories: FinanceCategory
   )
 }
 
-function CategoryForm({ category, kind, onDone }: { category?: FinanceCategory; kind: MoneyKind; onDone: () => void }) {
+function CategoryForm({ category, kind, onDone }: { category?: FinanceCategory; kind: MoneyKind; onDone: (deleted?: boolean) => void }) {
   const { t } = useTranslation()
   const { saveCategory, removeCategory } = useFinanceMutations()
   const [name, setName] = useState(category?.name ?? '')
   const [color, setColor] = useState(category?.color ?? null)
   const [confirm, setConfirm] = useState(false)
   const ifGone = (error: unknown) => {
-    if (error instanceof ApiError && error.status === 404) onDone() // deleted on another device: the list shows it
+    if (error instanceof ApiError && error.status === 404) onDone(true) // deleted on another device: the list shows it
   }
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    saveCategory.mutate({ id: category?.id, input: { name, kind, color } }, { onSuccess: onDone, onError: ifGone })
+    saveCategory.mutate({ id: category?.id, input: { name, kind, color } }, { onSuccess: () => onDone(), onError: ifGone })
   }
   return (
     <form className="form" onSubmit={submit}>
@@ -228,11 +236,11 @@ function CategoryForm({ category, kind, onDone }: { category?: FinanceCategory; 
       {confirm && <p className="muted small">{t('finance.deleteCategoryHint')}</p>}
       <div className="row">
         <button className="btn btn-primary" disabled={saveCategory.isPending}>{t('common.save')}</button>
-        <button type="button" className="btn" onClick={onDone}>{t('common.cancel')}</button>
+        <button type="button" className="btn" onClick={() => onDone()}>{t('common.cancel')}</button>
         <span className="spacer" />
         {category && (
           <button type="button" className="btn btn-danger"
-            onClick={() => (confirm ? removeCategory.mutate(category.id, { onSuccess: onDone, onError: ifGone }) : setConfirm(true))}>
+            onClick={() => (confirm ? removeCategory.mutate(category.id, { onSuccess: () => onDone(true), onError: ifGone }) : setConfirm(true))}>
             {confirm ? t('common.confirmDelete') : t('common.delete')}
           </button>
         )}

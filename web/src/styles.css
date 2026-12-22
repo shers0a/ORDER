@@ -547,6 +547,7 @@ input:disabled { background: var(--surface-2); color: var(--muted); border-style
 .entry:hover { background: var(--surface-2); }
 .entry-dot { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--ev); flex-shrink: 0; }
 .entry-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.entry-note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .entry-text .small, .entry-amount .small { display: block; }
 .entry-amount { text-align: right; white-space: nowrap; }
 .entry-amount.income { font-weight: 650; }
