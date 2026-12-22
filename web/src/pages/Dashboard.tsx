@@ -10,6 +10,8 @@ import { Heatmap } from '../components/Heatmap'
 import { TaskRow } from '../components/TaskRow'
 import { addDays, displayDay, todayIn } from '../dates'
 import { AgendaEvent } from './Calendar'
+import { formatMoney, useCategories, useMonth } from '../finance'
+import { Breakdown } from './Finance'
 import { useTasks } from '../todo'
 import type { Heatmap as HeatmapData, Module, Occurrence } from '../types'
 
@@ -61,6 +63,7 @@ export function Dashboard() {
           )}
         </section>
 
+        <FinanceCard />
         <ActivityCard />
       </div>
     </div>
@@ -109,6 +112,37 @@ function AgendaCard() {
         </>
       )}
       {editing && <EventDialog occurrence={editing} onClose={() => setEditing(null)} />}
+    </section>
+  )
+}
+
+/** This month's money at a glance. */
+function FinanceCard() {
+  const { t, i18n } = useTranslation()
+  const me = useMe()
+  const month = todayIn(me.timeZone).slice(0, 7)
+  const { data, isPending } = useMonth(month)
+  const categories = useCategories()
+  const totals = data?.history.at(-1)
+  const money = (n: number) => formatMoney(n, 'RON', i18n.language, 0)
+  return (
+    <section className="card">
+      <div className="card-head">
+        <h2 className="capitalize">{t('dashboard.money', { month: displayDay(`${month}-01`, i18n.language, { month: 'long' }) })}</h2>
+        <Link to="/finance" className="muted">{t('dashboard.openFinance')}</Link>
+      </div>
+      {data && totals && data.entries.length > 0 ? (
+        <>
+          <div className="stats money-stats">
+            <span>{t('finance.income')} <b>{money(totals.income)}</b></span>
+            <span>{t('finance.spent')} <b>{money(totals.expense)}</b></span>
+            <span>{t('finance.left')} <b>{money(totals.income - totals.expense)}</b></span>
+          </div>
+          <Breakdown entries={data.entries} categories={categories.data ?? []} total={totals.expense} limit={3} />
+        </>
+      ) : (
+        <p className="empty">{isPending ? t('app.loading') : t('finance.noEntries')}</p>
+      )}
     </section>
   )
 }

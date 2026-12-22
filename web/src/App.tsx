@@ -9,6 +9,7 @@ import { Admin } from './pages/Admin'
 import { AuthPage } from './pages/AuthPage'
 import { Calendar } from './pages/Calendar'
 import { Dashboard } from './pages/Dashboard'
+import { Finance } from './pages/Finance'
 import { Settings } from './pages/Settings'
 import { Tasks } from './pages/Tasks'
 
@@ -56,6 +57,7 @@ function Main() {
           <Route index element={<Dashboard />} />
           <Route path="tasks" element={<Tasks />} />
           <Route path="calendar" element={<Calendar />} />
+          <Route path="finance" element={<Finance />} />
           <Route path="settings" element={<Settings />} />
           {user.isAdmin && <Route path="admin" element={<Admin />} />}
           <Route path="*" element={<Navigate to="/" replace />} />

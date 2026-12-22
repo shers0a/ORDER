@@ -9,6 +9,7 @@ using Order.Api.Activity;
 using Order.Api.Auth;
 using Order.Api.Calendar;
 using Order.Api.Data;
+using Order.Api.Finance;
 using Order.Api.Live;
 using Order.Api.Todo;
 
@@ -29,6 +30,12 @@ builder.Services.AddScoped<UserContext>();
 builder.Services.AddScoped<ActivityLog>();
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton<LiveFeed>();
+builder.Services.AddHttpClient("rates", c =>
+{
+    c.Timeout = TimeSpan.FromSeconds(20);
+    c.MaxResponseContentBufferSize = 1_000_000;
+});
+builder.Services.AddHostedService<RateUpdater>();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o =>
@@ -93,6 +100,7 @@ app.MapAdmin();
 app.MapActivity();
 app.MapTodo();
 app.MapCalendar();
+app.MapFinance();
 app.MapLive();
 
 // Unknown API paths are 404s; every other path is a page of the web app.

@@ -10,6 +10,9 @@ public class AppDb(DbContextOptions<AppDb> options, ICurrentUser currentUser) : 
     public DbSet<TodoList> TodoLists => Set<TodoList>();
     public DbSet<TodoItem> TodoItems => Set<TodoItem>();
     public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
+    public DbSet<FinanceCategory> FinanceCategories => Set<FinanceCategory>();
+    public DbSet<FinanceEntry> FinanceEntries => Set<FinanceEntry>();
+    public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
 
     // Read by the query filters on every query: a user only ever sees their own rows.
     private Guid? CurrentUserId => currentUser.UserId;
@@ -37,6 +40,20 @@ public class AppDb(DbContextOptions<AppDb> options, ICurrentUser currentUser) : 
         ev.Property(e => e.Title).HasMaxLength(200);
         ev.Property(e => e.Location).HasMaxLength(200);
         ev.HasIndex(e => new { e.UserId, e.Start });
+
+        Owned<FinanceCategory>(b).Property(c => c.Name).HasMaxLength(50);
+
+        var entry = Owned<FinanceEntry>(b);
+        entry.Property(e => e.Currency).HasMaxLength(3);
+        entry.Property(e => e.Note).HasMaxLength(500);
+        entry.HasOne<FinanceCategory>().WithMany().HasForeignKey(e => e.CategoryId).OnDelete(DeleteBehavior.SetNull);
+        entry.HasIndex(e => new { e.UserId, e.Day });
+
+        b.Entity<ExchangeRate>(e =>
+        {
+            e.HasKey(r => new { r.Day, r.Currency });
+            e.Property(r => r.Currency).HasMaxLength(3);
+        });
     }
 
     /// <summary>Per-user filter, plus delete-with-user, for a user-owned entity.</summary>

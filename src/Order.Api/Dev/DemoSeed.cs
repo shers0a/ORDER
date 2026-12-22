@@ -24,8 +24,63 @@ public static class DemoSeed
 
     public static async Task SeedAsync(AppDb db, IPasswordHasher<User> hasher, ILogger logger)
     {
-        if (await db.Users.AnyAsync()) return;
+        if (!await db.Users.AnyAsync()) await SeedAccountsAsync(db, hasher, logger);
+        await SeedFinanceAsync(db);
+    }
 
+    /// <summary>On its own, so demo databases from before the finance module get its data too.</summary>
+    private static async Task SeedFinanceAsync(AppDb db)
+    {
+        if (await db.FinanceEntries.IgnoreQueryFilters().AnyAsync() || await db.FinanceCategories.IgnoreQueryFilters().AnyAsync()) return;
+        var today = Clock.Today(Clock.Zone("Europe/Bucharest"));
+        // Plausible rates for a demo without internet; the real ones replace them as soon as they arrive.
+        foreach (var (currency, rate) in new[] { ("EUR", 5.10m), ("USD", 4.70m), ("GBP", 6.00m) })
+            if (!await db.ExchangeRates.AnyAsync(r => r.Currency == currency))
+                db.ExchangeRates.Add(new ExchangeRate { Currency = currency, Day = today.AddDays(-7), Rate = rate });
+
+        foreach (var (username, seed, scale, months) in new[] { ("admin", 3, 1.0, 14), ("ana", 4, 0.35, 5) })
+        {
+            if (await db.Users.SingleOrDefaultAsync(u => u.Username == username) is not { } user) continue;
+            SeedFinance(db, user, today, new Random(seed), scale, months);
+        }
+        await db.SaveChangesAsync();
+    }
+
+    private static void SeedFinance(AppDb db, User user, DateOnly today, Random random, double scale, int months)
+    {
+        var categories = Finance.DefaultCategories.For(user.Language);
+        foreach (var c in categories) c.UserId = user.Id;
+        db.FinanceCategories.AddRange(categories);
+        var ro = user.Language == "ro";
+
+        void Add(int category, DateOnly day, double amount, string? note, string currency = "RON", decimal rate = 1)
+        {
+            if (day > today) return;
+            var cents = (long)Math.Round(amount * 100);
+            db.FinanceEntries.Add(new FinanceEntry
+            {
+                UserId = user.Id, Kind = categories[category].Kind, CategoryId = categories[category].Id, Day = day, Note = note,
+                AmountCents = cents, Currency = currency, Rate = rate, RateDay = currency == "RON" ? null : day,
+                RonCents = (long)Math.Round(cents * rate, MidpointRounding.AwayFromZero),
+            });
+        }
+
+        for (var m = new DateOnly(today.Year, today.Month, 1).AddMonths(1 - months); m <= today; m = m.AddMonths(1))
+        {
+            Add(7, m.AddDays(9), Math.Round(8200 * scale), ro ? "Bursă" : "Salary");
+            if (random.Next(3) == 0) Add(8, m.AddDays(random.Next(28)), 150, ro ? "Meditații" : "Freelance logo", "EUR", 5.09m);
+            Add(1, m.AddDays(1), Math.Round(2100 * scale), ro ? "Chirie" : "Rent");
+            Add(1, m.AddDays(14), 180 + random.Next(160), ro ? "Curent și gaz" : "Electricity and gas");
+            Add(5, m.AddDays(4), 11.99, "Spotify", "EUR", 5.09m);
+            for (var i = 0; i < 7; i++) Add(0, m.AddDays(random.Next(28)), (40 + random.Next(260)) * Math.Max(scale, 0.5) + 0.45, i % 2 == 0 ? "Lidl" : null);
+            for (var i = 0; i < 3; i++) Add(3, m.AddDays(random.Next(28)), 45 + random.Next(150), i == 0 ? "Café Verona" : null);
+            for (var i = 0; i < 2; i++) Add(2, m.AddDays(random.Next(28)), 30 + random.Next(270) * scale, i == 0 ? (ro ? "Abonament metrou" : "Fuel") : null);
+            if (random.Next(2) == 0) Add(4, m.AddDays(random.Next(28)), 60 + random.Next(300), ro ? "Farmacie" : "Pharmacy");
+        }
+    }
+
+    private static async Task SeedAccountsAsync(AppDb db, IPasswordHasher<User> hasher, ILogger logger)
+    {
         var users = Accounts.Select(a =>
         {
             var u = new User { Username = a.Username, DisplayName = a.DisplayName, IsAdmin = a.IsAdmin, Language = a.Language };
@@ -104,7 +159,7 @@ public static class DemoSeed
     private static void SeedActivity(AppDb db, Guid userId, DateOnly today, int seed, double density)
     {
         var random = new Random(seed);
-        string[] modules = ["todo", "todo", "todo", "calendar"];
+        string[] modules = ["todo", "todo", "todo", "calendar", "finance"];
         for (var d = today.AddDays(-364); d < today; d = d.AddDays(1))
         {
             var weekend = d.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
