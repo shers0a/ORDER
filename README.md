@@ -5,7 +5,8 @@ GitHub-style activity chart. Each person has their own account and their data is
 
 **Status:** accounts (admin + users), English/Romanian, dashboard with activity heatmap, tasks (lists, tags,
 subtasks, priorities, repeating tasks), calendar (month/week/day, repeating events, tasks shown on their due date),
-finance (income and expenses in any currency, converted to RON), live sync between devices. Notes and journal come next.
+finance (income and expenses in any currency, converted to RON), notes (tags, search, pinning), journal (a page and a mood
+per day), live sync between devices.
 
 ## Stack
 
@@ -21,6 +22,10 @@ cookie-signing keys. Back up that folder and you have everything.
 **Exchange rates** come from the National Bank of Romania's public daily feed, the only thing the server fetches from the
 internet. Without internet, the last rates are used, or you type one. Set `Order__RatesUrl=` (empty) to turn it off. Each
 entry keeps the rate it was saved with, so past months never change.
+
+**Writing is never lost:** notes and journal pages save themselves. Until the server has the text, it is also kept in the
+browser, and sent when the connection (or the session) is back. If two devices change the same text, the app asks which
+one to keep.
 
 ## Develop
 
@@ -57,8 +62,8 @@ today:
 
 | Username | Role | Language | Data |
 |---|---|---|---|
-| `admin` | admin | English | everything: lists, overdue/today/upcoming/repeating tasks, subtasks, overlapping and multi-day events, 14 months of finances |
-| `ana` | user | Romanian | some tasks, events and finances |
+| `admin` | admin | English | everything: lists, overdue/today/upcoming/repeating tasks, subtasks, overlapping and multi-day events, 14 months of finances, notes, two months of journal |
+| `ana` | user | Romanian | some tasks, events, finances, notes and journal pages |
 | `mihai` | user | English | almost empty, for empty states |
 
 All three use the password `demo-pass` (defined in `src/Order.Api/Dev/DemoSeed.cs`). To start over, stop the app and
@@ -90,12 +95,15 @@ src/Order.Api/
   Todo/        to-do lists and tasks
   Calendar/    events, repeating-event expansion
   Finance/     entries, categories, exchange rates
+  Notes/       notes, tags, search
+  Journal/     one page per day
   Live/        live sync: tells a user's other tabs what changed
   Dev/         demo accounts (Development only)
   Data/        entities, DbContext (per-user query filters), migrations
 tests/Order.Api.Tests/   integration tests against the real app and a temp database
 web/src/
   pages/ components/     UI
+  drafts.ts              autosave for notes and journal
   locales/en.ts ro.ts    translations (API errors are codes, translated here)
 ```
 

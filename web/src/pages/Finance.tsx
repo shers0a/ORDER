@@ -2,7 +2,6 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api'
-import { useMe } from '../auth'
 import { evStyle } from '../calendar'
 import { Dialog } from '../components/Dialog'
 import { EntryDialog } from '../components/EntryDialog'
@@ -10,24 +9,24 @@ import { Field, FormError } from '../components/Field'
 import { MoneyChart } from '../components/MoneyChart'
 import { NoSuchDate } from '../components/Oops'
 import { Swatches } from '../components/Swatches'
-import { addDays, displayDay, todayIn } from '../dates'
+import { addDays, displayDay } from '../dates'
+import { useToday } from '../today'
 import { addMonths, byCategory, formatMoney, isMonth, useCategories, useFinanceMutations, useMonth } from '../finance'
 import type { FinanceCategory, FinanceEntry, MoneyKind } from '../types'
 
 /** /finance?month=2026-12 */
 export function Finance() {
-  const me = useMe()
+  const today = useToday()
   const [params] = useSearchParams()
   const month = params.get('month')
   if (month !== null && !isMonth(month)) return <NoSuchDate value={month} back="/finance" />
-  return <FinancePage month={month ?? todayIn(me.timeZone).slice(0, 7)} />
+  return <FinancePage month={month ?? today.slice(0, 7)} />
 }
 
 function FinancePage({ month }: { month: string }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.language
-  const me = useMe()
-  const today = todayIn(me.timeZone)
+  const today = useToday()
   const [, setParams] = useSearchParams()
   const [editing, setEditing] = useState<{ entry?: FinanceEntry } | null>(null)
   const [managing, setManaging] = useState(false)

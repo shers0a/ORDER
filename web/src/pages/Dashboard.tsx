@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
@@ -8,12 +8,16 @@ import { at, isAllDayOn, onDay, useCalendar, useNow } from '../calendar'
 import { EventDialog } from '../components/EventDialog'
 import { Heatmap } from '../components/Heatmap'
 import { TaskRow } from '../components/TaskRow'
-import { addDays, displayDay, todayIn } from '../dates'
+import { addDays, displayDay } from '../dates'
+import { useToday } from '../today'
 import { AgendaEvent } from './Calendar'
 import { formatMoney, useCategories, useMonth } from '../finance'
 import { Breakdown } from './Finance'
 import { useTasks } from '../todo'
-import type { Heatmap as HeatmapData, Module, Occurrence } from '../types'
+import { MoodPicker, SaveStatus, StuckDrafts } from '../components/Writing'
+import { useDraft } from '../drafts'
+import { noteTitle, pageKind, pageUrl, startNote, useNotes, usePage } from '../writing'
+import type { Heatmap as HeatmapData, JournalPage, Module, Occurrence } from '../types'
 
 const modules: Module[] = ['todo', 'calendar', 'finance', 'notes', 'journal']
 
@@ -36,6 +40,7 @@ export function Dashboard() {
         </div>
       </header>
 
+      <StuckDrafts />
       <div className="grid">
         <AgendaCard />
 
@@ -64,6 +69,8 @@ export function Dashboard() {
         </section>
 
         <FinanceCard />
+        <JournalCard />
+        <NotesCard />
         <ActivityCard />
       </div>
     </div>
@@ -75,7 +82,7 @@ function AgendaCard() {
   const { t, i18n } = useTranslation()
   const me = useMe()
   const minutes = useNow(me.timeZone)
-  const today = todayIn(me.timeZone)
+  const today = useToday()
   const tomorrow = addDays(today, 1)
   const calendar = useCalendar(today, tomorrow)
   const [editing, setEditing] = useState<Occurrence | null>(null)
@@ -119,8 +126,7 @@ function AgendaCard() {
 /** This month's money at a glance. */
 function FinanceCard() {
   const { t, i18n } = useTranslation()
-  const me = useMe()
-  const month = todayIn(me.timeZone).slice(0, 7)
+  const month = useToday().slice(0, 7)
   const { data, isPending } = useMonth(month)
   const categories = useCategories()
   const totals = data?.history.at(-1)
@@ -143,6 +149,69 @@ function FinanceCard() {
       ) : (
         <p className="empty">{isPending ? t('app.loading') : t('finance.noEntries')}</p>
       )}
+    </section>
+  )
+}
+
+/** Today's page: the mood takes one tap, the words are a link away. */
+function JournalCard() {
+  const { t } = useTranslation()
+  const today = useToday()
+  const page = usePage(today)
+  return (
+    <section className="card">
+      <div className="card-head">
+        <h2>{t('journal.howWasToday')}</h2>
+        <Link to="/journal" className="muted">{t('dashboard.openJournal')}</Link>
+      </div>
+      {page.data ? <TodaysPage key={today} page={page.data} /> : <p className="empty">{page.isPending ? t('app.loading') : t('errors.generic')}</p>}
+    </section>
+  )
+}
+
+function TodaysPage({ page }: { page: JournalPage }) {
+  const { t } = useTranslation()
+  const { draft, value, status, error } = useDraft(pageUrl(page.day), pageKind, page)
+  const text = value.body.trim()
+  if (status === 'conflict' || status === 'gone') return <Link to="/journal">{t('journal.decide')}</Link>
+  return (
+    <>
+      <div className="row">
+        <MoodPicker mood={value.mood} onMood={(mood) => draft.edit({ mood })} />
+        <SaveStatus status={status} error={error} />
+      </div>
+      <Link to="/journal" className="journal-teaser">
+        {text ? <span className="clamp-3">{text}</span> : <span className="muted">{t('journal.writeToday')}</span>}
+      </Link>
+    </>
+  )
+}
+
+function NotesCard() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { data, isPending } = useNotes('', '')
+  return (
+    <section className="card">
+      <div className="card-head">
+        <h2>{t('nav.notes')}</h2>
+        <Link to="/notes" className="muted">{t('dashboard.allNotes')}</Link>
+      </div>
+      {data?.notes.length ? (
+        <ul className="plain-list">
+          {data.notes.slice(0, 4).map((n) => (
+            <li key={n.id}>
+              <Link className="note-link" to={`/notes/${n.id}`}>
+                <b>{n.pinned && <span aria-label={t('notes.pinned')}>📌 </span>}{noteTitle(n, t)}</b>
+                {n.title.trim() && n.excerpt && <span className="muted small clamp-1">{n.excerpt}</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="empty">{isPending ? t('app.loading') : t('notes.none')}</p>
+      )}
+      <button className="btn btn-small" onClick={() => void navigate(`/notes/${startNote()}`, { state: { started: true } })}>+ {t('notes.new')}</button>
     </section>
   )
 }

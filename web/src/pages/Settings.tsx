@@ -1,22 +1,33 @@
 import { useMemo, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { signedIn, signOut, useMe } from '../auth'
 import { Field, FormError } from '../components/Field'
+import { closeDrafts, flushDrafts } from '../drafts'
 import { languages } from '../i18n'
+import { notifyError } from '../toast'
 import type { User } from '../types'
 
 const languageNames = { en: 'English', ro: 'Română' }
 
 export function Settings() {
   const { t } = useTranslation()
+  const me = useMe()
+  const leave = async () => {
+    await flushDrafts(me.id)
+    await signOut()
+    closeDrafts()
+  }
   return (
     <div className="narrow">
       <header className="page-head"><h1>{t('nav.settings')}</h1></header>
       <Profile />
       <Password />
-      <button className="btn" onClick={() => void signOut()}>{t('auth.logout')}</button>
+      {/* On phones the bottom bar has no room for it. */}
+      {me.isAdmin && <Link className="btn only-phone" to="/admin">{t('nav.admin')}</Link>}
+      <button className="btn" onClick={() => leave().catch(notifyError)}>{t('auth.logout')}</button>
     </div>
   )
 }

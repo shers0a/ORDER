@@ -64,6 +64,8 @@ public static class LiveEndpoints
         ["todo"] = "todo",
         ["calendar"] = "calendar",
         ["finance"] = "finance",
+        ["notes"] = "notes",
+        ["journal"] = "journal",
         ["auth"] = "me", // name, language, time zone
     };
 

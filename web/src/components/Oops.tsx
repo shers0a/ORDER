@@ -29,12 +29,14 @@ export function Oops({ title, message, children, details }: {
   )
 }
 
-/** /calendar?date=garbage, /finance?month=garbage */
-export function NoSuchDate({ value, back = '/calendar' }: { value: string; back?: '/calendar' | '/finance' }) {
+const backLabels = { '/calendar': 'oops.backToCalendar', '/finance': 'oops.backToFinance', '/journal': 'oops.backToJournal' }
+
+/** /calendar?date=garbage, /finance?month=garbage, /journal?day=garbage */
+export function NoSuchDate({ value, back = '/calendar' }: { value: string; back?: keyof typeof backLabels }) {
   const { t } = useTranslation()
   return (
     <Oops title={t('oops.noDateTitle')} message={t(back === '/finance' ? 'oops.noMonth' : 'oops.noDate', { value })}>
-      <Link className="btn btn-primary" to={back}>{t(back === '/finance' ? 'oops.backToFinance' : 'oops.backToCalendar')}</Link>
+      <Link className="btn btn-primary" to={back}>{t(backLabels[back])}</Link>
     </Oops>
   )
 }

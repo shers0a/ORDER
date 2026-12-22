@@ -145,3 +145,36 @@ public class ExchangeRate
     public DateOnly Day { get; set; }
     public decimal Rate { get; set; }
 }
+
+public class Note : IUserOwned
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public string Title { get; set; } = "";
+    public string Body { get; set; } = "";
+    public List<string> Tags { get; set; } = [];
+    public bool Pinned { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Changes on every save: an edit that started from an older one is refused, so devices can't overwrite each other.</summary>
+    public Guid Version { get; set; } = Guid.NewGuid();
+}
+
+/// <summary>One page of the journal: at most one per user and day.</summary>
+public class JournalEntry : IUserOwned
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public DateOnly Day { get; set; }
+    public string Body { get; set; } = "";
+
+    /// <summary>1 (awful) to 5 (great); null when not set.</summary>
+    public int? Mood { get; set; }
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>As in Note.</summary>
+    public Guid Version { get; set; } = Guid.NewGuid();
+}
