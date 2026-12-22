@@ -100,3 +100,48 @@ public class CalendarEvent : IUserOwned
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
+
+public enum MoneyKind { Expense, Income }
+
+public class FinanceCategory : IUserOwned
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public required string Name { get; set; }
+    public MoneyKind Kind { get; set; }
+    public string? Color { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// Money in or out. Amounts are whole cents (1/100 of the currency), so sums are exact and SQLite can do them.
+/// The RON value and its rate are fixed when the entry is saved: old months don't move with the exchange rate.
+/// </summary>
+public class FinanceEntry : IUserOwned
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public MoneyKind Kind { get; set; }
+    public long AmountCents { get; set; }
+    public required string Currency { get; set; }
+
+    /// <summary>RON for one unit of the currency; 1 for RON.</summary>
+    public decimal Rate { get; set; } = 1;
+
+    /// <summary>The day of the central bank rate used; null for RON or a rate the user typed.</summary>
+    public DateOnly? RateDay { get; set; }
+
+    public long RonCents { get; set; }
+    public DateOnly Day { get; set; }
+    public string? Note { get; set; }
+    public Guid? CategoryId { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>A reference rate of the National Bank of Romania: RON for one unit. Shared by all users.</summary>
+public class ExchangeRate
+{
+    public required string Currency { get; set; }
+    public DateOnly Day { get; set; }
+    public decimal Rate { get; set; }
+}

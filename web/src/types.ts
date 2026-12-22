@@ -82,3 +82,30 @@ export type Occurrence = { start: string; end: string; event: CalendarEvent }
 export type TaskDue = { id: string; title: string; dueDate: string; status: TodoStatus; priority: number; listId: string | null }
 
 export type CalendarData = { from: string; to: string; events: Occurrence[]; tasks: TaskDue[] }
+
+export type MoneyKind = 'expense' | 'income'
+
+export type FinanceCategory = { id: string; name: string; kind: MoneyKind; color: string | null }
+
+/** `ron` is the value at `rate`, both fixed when saved; `rateDay` is null for RON or a rate the user typed. */
+export type FinanceEntry = {
+  id: string
+  kind: MoneyKind
+  amount: number
+  currency: string
+  rate: number
+  rateDay: string | null
+  ron: number
+  day: string
+  note: string | null
+  categoryId: string | null
+}
+
+/** No rate: the newest one or, when editing without changing the currency, the entry's own. */
+export type EntryInput = Pick<FinanceEntry, 'kind' | 'amount' | 'currency' | 'day' | 'note' | 'categoryId'> & { rate: number | null }
+
+export type MonthTotals = { month: string; income: number; expense: number }
+
+export type FinanceMonth = { month: string; entries: FinanceEntry[]; history: MonthTotals[] }
+
+export type Rates = { day: string | null; rates: Record<string, number> }

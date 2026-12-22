@@ -2,7 +2,7 @@ import type { Messages } from './en'
 
 const ro: Messages = {
   app: { name: 'ORDER', loading: 'Se încarcă…', offline: 'Serverul nu răspunde. Tunelul sau VPN-ul e pornit?', retry: 'Reîncearcă' },
-  nav: { dashboard: 'Panou', tasks: 'Sarcini', calendar: 'Calendar', settings: 'Setări', admin: 'Utilizatori' },
+  nav: { dashboard: 'Panou', tasks: 'Sarcini', calendar: 'Calendar', finance: 'Finanțe', settings: 'Setări', admin: 'Utilizatori' },
   common: {
     save: 'Salvează', cancel: 'Anulează', delete: 'Șterge', confirmDelete: 'Sigur ștergi?', add: 'Adaugă', close: 'Închide',
     edit: 'Editează', saved: 'Salvat',
@@ -24,7 +24,7 @@ const ro: Messages = {
     morning: 'Bună dimineața, {{name}}', afternoon: 'Bună ziua, {{name}}', evening: 'Bună seara, {{name}}',
     today: 'Azi', upcoming: 'Urmează', activity: 'Activitate', allTasks: 'Toate sarcinile →',
     nothingToday: 'Nimic de făcut azi. Bucură-te.', nothingUpcoming: 'Nimic programat.',
-    agenda: 'Program', nothingScheduled: 'Niciun eveniment azi.', openCalendar: 'Calendar →',
+    agenda: 'Program', nothingScheduled: 'Niciun eveniment azi.', openCalendar: 'Calendar →', money: 'Banii în {{month}}', openFinance: 'Finanțe →',
   },
   heatmap: {
     total_one: '{{count}} acțiune în această perioadă', total_few: '{{count}} acțiuni în această perioadă',
@@ -79,10 +79,22 @@ const ro: Messages = {
     more: 'încă {{count}}', nothingThisDay: 'Nimic în această zi.',
     weekNumber: 'Săptămâna {{n}}',
   },
+  finance: {
+    newEntry: 'Adaugă', editEntry: 'Editează', kind: 'Tip', kinds: { expense: 'Cheltuială', income: 'Venit' },
+    amount: 'Sumă', currency: 'Monedă', day: 'Data', note: 'Notă', noteHint: 'Ce a fost?', rate: 'Curs valutar',
+    category: 'Categorie', categories: 'Categorii', noCategory: 'Fără categorie', newCategory: 'Categorie nouă', editCategory: 'Editează categoria',
+    categoryName: 'Numele categoriei', deleteCategoryHint: 'Sumele din ea rămân, fără categorie.',
+    bankRate: '1 {{currency}} = {{rate}} RON (BNR, {{date}})', ownRate: 'Folosește alt curs', useBankRate: 'Folosește cursul BNR',
+    income: 'Venituri', spent: 'Cheltuieli', left: 'Rămas', versus: '{{amount}} în {{month}}', month: 'Luna', thisMonth: 'Luna asta',
+    whereItWent: 'Unde s-au dus', lastYear: 'Ultimele 12 luni', entries: 'Venituri și cheltuieli', asTable: 'Arată ca tabel',
+    noEntries: 'Încă nimic în luna asta.', nothingSpent: 'Nicio cheltuială în luna asta.',
+    starter: 'Categoriile arată unde se duc banii. Începe cu un set obișnuit și schimbă-l cum vrei, sau fă-ți propriile categorii.',
+    addDefaults: 'Adaugă categoriile obișnuite', goneTitle: 'Nu mai există',
+  },
   oops: {
     noDateTitle: 'Ups! Data asta nu există.',
     noDate: 'Am răsfoit calendarul filă cu filă, și „{{value}}” nu e pe niciuna.',
-    backToCalendar: 'Înapoi la calendar',
+    backToCalendar: 'Înapoi la calendar', backToFinance: 'Înapoi la finanțe',
     crashTitle: 'Ups! Ceva s-a stricat.',
     crash: 'Pagina asta s-a împiedicat în propriile picioare. Restul aplicației e în regulă.',
     tryAgain: 'Încearcă din nou', home: 'Mergi la panou', details: 'Detalii pentru curioși',
@@ -103,6 +115,7 @@ const ro: Messages = {
     not_found: 'Nu a fost găsit.', too_deep: 'Subsarcinile nu pot avea subsarcini.', cannot_delete_self: 'Nu te poți șterge pe tine.', before_start: 'Nu poate fi înainte de început.',
     rate_limited: 'Prea multe încercări. Așteaptă un minut și încearcă din nou.', generic: 'Ceva n-a mers.',
     offline: 'Serverul nu răspunde. Tunelul sau VPN-ul e pornit?',
+    invalid_amount: 'Scrie o sumă peste zero, cu cel mult două zecimale.', no_rate: 'Încă nu avem un curs pentru moneda asta: scrie-l tu.',
     title: 'Eroare', fields: { title: 'Titlu', name: 'Nume', notes: 'Notițe', tags: 'Etichete', dueDate: 'Termen', from: 'De la', to: 'Până la' },
     http: {
       0: 'Fără conexiune', 400: 'Cerere greșită', 403: 'Nepermis', 404: 'Nu a fost găsit', 409: 'Conflict', 413: 'Prea mare',

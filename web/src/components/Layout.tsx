@@ -5,11 +5,12 @@ import { ErrorBoundary } from './Oops'
 
 type NavItem = { to: string; label: string; icon: string; adminOnly?: boolean }
 
-// Finance, notes and journal get their entries as they are built.
+// Notes and journal get their entries as they are built.
 const items: NavItem[] = [
   { to: '/', label: 'nav.dashboard', icon: '◧' },
   { to: '/tasks', label: 'nav.tasks', icon: '☑' },
   { to: '/calendar', label: 'nav.calendar', icon: '▦' },
+  { to: '/finance', label: 'nav.finance', icon: '¤' },
   { to: '/settings', label: 'nav.settings', icon: '⚙' },
   { to: '/admin', label: 'nav.admin', icon: '👥', adminOnly: true },
 ]

@@ -17,7 +17,7 @@ public sealed class TestApp : WebApplicationFactory<Program>
     };
 
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
-        builder.UseSetting("Order:DataDir", _dataDir).UseEnvironment("Development");
+        builder.UseSetting("Order:DataDir", _dataDir).UseSetting("Order:RatesUrl", "").UseEnvironment("Development");
 
     /// <summary>Runs first-time setup: returns a client signed in as the admin.</summary>
     public async Task<HttpClient> SetupAdminAsync(string username = "admin", string password = "admin-password")

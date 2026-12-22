@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api'
-import { dayOf, eventColors, evStyle, isHexColor, useEventMutations } from '../calendar'
+import { dayOf, useEventMutations } from '../calendar'
 import { addDays, daysBetween, displayDay } from '../dates'
 import { notify } from '../toast'
 import type { EventInput, Occurrence, Repeat } from '../types'
 import { Field, FormError, IntInput } from './Field'
+import { Swatches } from './Swatches'
 
 const repeats: Repeat[] = ['none', 'daily', 'weekly', 'monthly', 'yearly']
 
@@ -190,19 +191,7 @@ export function EventDialog({ occurrence, initial, onClose }: { occurrence?: Occ
 
         <div className="field">
           <span className="field-label">{t('calendar.color')}</span>
-          <div className="swatches" role="radiogroup" aria-label={t('calendar.color')}>
-            {[null, ...eventColors].map((c) => (
-              <button key={c ?? 'default'} type="button" role="radio" aria-checked={draft.color === c}
-                aria-label={t(`calendar.colors.${c ?? 'default'}`)} title={t(`calendar.colors.${c ?? 'default'}`)}
-                className="swatch" style={evStyle(c)} onClick={() => set('color', c)} />
-            ))}
-            {/* Any other color: the system color picker, under a rainbow swatch until one is picked. */}
-            <label className={`swatch swatch-custom ${isHexColor(draft.color) ? 'is-picked' : ''}`} title={t('calendar.colors.custom')}
-              style={isHexColor(draft.color) ? evStyle(draft.color) : undefined}>
-              <input type="color" aria-label={t('calendar.colors.custom')}
-                value={isHexColor(draft.color) ? draft.color.toLowerCase() : '#3b7dd8'} onChange={(e) => set('color', e.target.value)} />
-            </label>
-          </div>
+          <Swatches value={draft.color} onChange={(c) => set('color', c)} />
         </div>
 
         <div className="field">

@@ -1,6 +1,6 @@
 const en = {
   app: { name: 'ORDER', loading: 'Loading…', offline: "Can't reach the server. Is the tunnel or VPN up?", retry: 'Retry' },
-  nav: { dashboard: 'Dashboard', tasks: 'Tasks', calendar: 'Calendar', settings: 'Settings', admin: 'Users' },
+  nav: { dashboard: 'Dashboard', tasks: 'Tasks', calendar: 'Calendar', finance: 'Finance', settings: 'Settings', admin: 'Users' },
   common: {
     save: 'Save', cancel: 'Cancel', delete: 'Delete', confirmDelete: 'Really delete?', add: 'Add', close: 'Close',
     edit: 'Edit', saved: 'Saved',
@@ -22,7 +22,7 @@ const en = {
     morning: 'Good morning, {{name}}', afternoon: 'Good afternoon, {{name}}', evening: 'Good evening, {{name}}',
     today: 'Today', upcoming: 'Coming up', activity: 'Activity', allTasks: 'All tasks →',
     nothingToday: 'Nothing due today. Enjoy it.', nothingUpcoming: 'Nothing scheduled.',
-    agenda: 'Schedule', nothingScheduled: 'No events today.', openCalendar: 'Calendar →',
+    agenda: 'Schedule', nothingScheduled: 'No events today.', openCalendar: 'Calendar →', money: 'Money in {{month}}', openFinance: 'Finance →',
   },
   heatmap: {
     total_one: '{{count}} action in this period', total_other: '{{count}} actions in this period',
@@ -72,10 +72,22 @@ const en = {
     more: '+{{count}} more', nothingThisDay: 'Nothing on this day.',
     weekNumber: 'Week {{n}}',
   },
+  finance: {
+    newEntry: 'New entry', editEntry: 'Edit entry', kind: 'Kind', kinds: { expense: 'Expense', income: 'Income' },
+    amount: 'Amount', currency: 'Currency', day: 'Date', note: 'Note', noteHint: 'What was it?', rate: 'Exchange rate',
+    category: 'Category', categories: 'Categories', noCategory: 'No category', newCategory: 'New category', editCategory: 'Edit category',
+    categoryName: 'Category name', deleteCategoryHint: 'Its entries stay, without a category.',
+    bankRate: '1 {{currency}} = {{rate}} RON (BNR, {{date}})', ownRate: 'Use another rate', useBankRate: 'Use the BNR rate',
+    income: 'Income', spent: 'Spent', left: 'Left', versus: '{{amount}} in {{month}}', month: 'Month', thisMonth: 'This month',
+    whereItWent: 'Where it went', lastYear: 'Last 12 months', entries: 'Entries', asTable: 'Show as a table',
+    noEntries: 'Nothing here yet for this month.', nothingSpent: 'Nothing spent this month.',
+    starter: 'Categories show where your money goes. Start with a common set and change it as you like, or make your own.',
+    addDefaults: 'Add the usual categories', goneTitle: 'This entry is gone',
+  },
   oops: {
     noDateTitle: 'Oops! No such date.',
     noDate: 'We flipped through every page of the calendar, and “{{value}}” isn’t on any of them.',
-    backToCalendar: 'Back to the calendar',
+    backToCalendar: 'Back to the calendar', backToFinance: 'Back to finance',
     crashTitle: 'Oops! Something broke.',
     crash: 'This page tripped over its own feet. The rest of ORDER is fine.',
     tryAgain: 'Try again', home: 'Go to the dashboard', details: 'Details for the curious',
@@ -96,6 +108,7 @@ const en = {
     not_found: 'Not found.', too_deep: 'Subtasks cannot have subtasks.', cannot_delete_self: "You can't delete yourself.", before_start: 'Must not be before the start.',
     rate_limited: 'Too many attempts. Wait a minute and try again.', generic: 'Something went wrong.',
     offline: "Can't reach the server. Is the tunnel or VPN up?",
+    invalid_amount: 'Enter an amount above zero, with at most two decimals.', no_rate: 'No exchange rate for this currency yet: type one.',
     title: 'Error', fields: { title: 'Title', name: 'Name', notes: 'Notes', tags: 'Tags', dueDate: 'Due date', from: 'From', to: 'To' },
     http: {
       0: 'Offline', 400: 'Bad request', 403: 'Not allowed', 404: 'Not found', 409: 'Conflict', 413: 'Too large',

@@ -4,8 +4,8 @@ A self-hosted life dashboard for a few people on a private server: tasks, calend
 GitHub-style activity chart. Each person has their own account and their data is private to them.
 
 **Status:** accounts (admin + users), English/Romanian, dashboard with activity heatmap, tasks (lists, tags,
-subtasks, priorities, repeating tasks), calendar (month/week/day, repeating events, tasks shown on their due date).
-Finance, notes and journal come next.
+subtasks, priorities, repeating tasks), calendar (month/week/day, repeating events, tasks shown on their due date),
+finance (income and expenses in any currency, converted to RON), live sync between devices. Notes and journal come next.
 
 ## Stack
 
@@ -17,6 +17,10 @@ Finance, notes and journal come next.
 
 All data lives in one folder (`app-data/` in development, the `/data` volume in Docker): the SQLite database and the
 cookie-signing keys. Back up that folder and you have everything.
+
+**Exchange rates** come from the National Bank of Romania's public daily feed, the only thing the server fetches from the
+internet. Without internet, the last rates are used, or you type one. Set `Order__RatesUrl=` (empty) to turn it off. Each
+entry keeps the rate it was saved with, so past months never change.
 
 ## Develop
 
@@ -53,8 +57,8 @@ today:
 
 | Username | Role | Language | Data |
 |---|---|---|---|
-| `admin` | admin | English | everything: lists, overdue/today/upcoming/repeating tasks, subtasks, overlapping and multi-day events |
-| `ana` | user | Romanian | some tasks and events |
+| `admin` | admin | English | everything: lists, overdue/today/upcoming/repeating tasks, subtasks, overlapping and multi-day events, 14 months of finances |
+| `ana` | user | Romanian | some tasks, events and finances |
 | `mihai` | user | English | almost empty, for empty states |
 
 All three use the password `demo-pass` (defined in `src/Order.Api/Dev/DemoSeed.cs`). To start over, stop the app and
@@ -85,6 +89,8 @@ src/Order.Api/
   Activity/    activity log + heatmap/streaks (every module records into it)
   Todo/        to-do lists and tasks
   Calendar/    events, repeating-event expansion
+  Finance/     entries, categories, exchange rates
+  Live/        live sync: tells a user's other tabs what changed
   Dev/         demo accounts (Development only)
   Data/        entities, DbContext (per-user query filters), migrations
 tests/Order.Api.Tests/   integration tests against the real app and a temp database

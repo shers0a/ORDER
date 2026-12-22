@@ -6,6 +6,7 @@ import { clientId } from './api'
 const affects: Record<string, QueryKey[]> = {
   todo: [['todo'], ['calendar'], ['activity']], // tasks with a due date show on the calendar
   calendar: [['calendar'], ['activity']],
+  finance: [['finance'], ['activity']],
   me: [['status']], // name, language, time zone; or the session ended (password changed, account deleted)
 }
 
