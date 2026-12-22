@@ -10,7 +10,9 @@ using Order.Api.Auth;
 using Order.Api.Calendar;
 using Order.Api.Data;
 using Order.Api.Finance;
+using Order.Api.Journal;
 using Order.Api.Live;
+using Order.Api.Notes;
 using Order.Api.Todo;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -91,6 +93,7 @@ app.UseStatusCodePages();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseAuthentication();
+app.UseExpectedUser();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.UseLiveChanges();
@@ -101,6 +104,8 @@ app.MapActivity();
 app.MapTodo();
 app.MapCalendar();
 app.MapFinance();
+app.MapNotes();
+app.MapJournal();
 app.MapLive();
 
 // Unknown API paths are 404s; every other path is a page of the web app.

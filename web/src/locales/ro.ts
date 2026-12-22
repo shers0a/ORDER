@@ -2,7 +2,7 @@ import type { Messages } from './en'
 
 const ro: Messages = {
   app: { name: 'ORDER', loading: 'Se încarcă…', offline: 'Serverul nu răspunde. Tunelul sau VPN-ul e pornit?', retry: 'Reîncearcă' },
-  nav: { dashboard: 'Panou', tasks: 'Sarcini', calendar: 'Calendar', finance: 'Finanțe', settings: 'Setări', admin: 'Utilizatori' },
+  nav: { dashboard: 'Panou', tasks: 'Sarcini', calendar: 'Calendar', finance: 'Finanțe', notes: 'Notițe', journal: 'Jurnal', settings: 'Setări', admin: 'Utilizatori' },
   common: {
     save: 'Salvează', cancel: 'Anulează', delete: 'Șterge', confirmDelete: 'Sigur ștergi?', add: 'Adaugă', close: 'Închide',
     edit: 'Editează', saved: 'Salvat',
@@ -25,6 +25,7 @@ const ro: Messages = {
     today: 'Azi', upcoming: 'Urmează', activity: 'Activitate', allTasks: 'Toate sarcinile →',
     nothingToday: 'Nimic de făcut azi. Bucură-te.', nothingUpcoming: 'Nimic programat.',
     agenda: 'Program', nothingScheduled: 'Niciun eveniment azi.', openCalendar: 'Calendar →', money: 'Banii în {{month}}', openFinance: 'Finanțe →',
+    openJournal: 'Jurnal →', allNotes: 'Toate notițele →',
   },
   heatmap: {
     total_one: '{{count}} acțiune în această perioadă', total_few: '{{count}} acțiuni în această perioadă',
@@ -91,11 +92,33 @@ const ro: Messages = {
     starter: 'Categoriile arată unde se duc banii. Începe cu un set obișnuit și schimbă-l cum vrei, sau fă-ți propriile categorii.',
     addDefaults: 'Adaugă categoriile obișnuite', goneTitle: 'Tranzacția nu mai există',
   },
+  notes: {
+    new: 'Notiță nouă', search: 'Caută în notițe…', allTags: 'Toate', none: 'Nicio notiță încă. Scrie primul lucru care îți trece prin minte.',
+    noMatch: 'Nicio notiță nu se potrivește.', untitled: 'Fără titlu', title: 'Titlu', body: 'Scrie…', pin: 'Fixează', unpin: 'Nu mai fixa', pinned: 'Fixată',
+    tags: 'Etichete', addTag: 'Adaugă o etichetă…', removeTag: 'Scoate eticheta {{tag}}', back: '‹ Notițe', edited: 'Editată {{date}}',
+    pick: 'Alege o notiță sau începe una nouă.', goneTitle: 'Notița nu e aici', gone: 'Poate a fost ștearsă de pe alt dispozitiv.',
+  },
+  journal: {
+    placeholder: 'Ce s-a întâmplat azi? La ce te gândești?', pastPlaceholder: 'Nimic scris în ziua asta. Nu e niciodată prea târziu.',
+    mood: 'Stare', moods: ['Groaznic', 'Rău', 'Așa și așa', 'Bine', 'Super'], howWasToday: 'Cum a fost azi?', writeToday: 'Scrie despre ziua de azi…',
+    decide: 'Pagina de azi are o modificare care așteaptă decizia ta →',
+    today: 'Azi', previousDay: 'Ziua anterioară', nextDay: 'Ziua următoare', previousMonth: 'Luna anterioară', nextMonth: 'Luna următoare',
+    search: 'Caută în jurnal…', noMatch: 'Nu am găsit nimic.', earlier: 'În aceeași zi', written: 'scrisă',
+  },
+  drafts: {
+    saving: 'Se salvează…', saved: 'Salvat', offline: 'Încă netrimis. Păstrat pe acest dispozitiv, se reîncearcă…',
+    keptTitle: 'Încă netrimis', kept: 'Serverul nu răspunde. Textul e păstrat pe acest dispozitiv și se trimite când revine.',
+    conflict: 'S-a schimbat pe alt dispozitiv în timp ce scriai. Ce variantă păstrezi?',
+    keepMine: 'Păstreaz-o pe a mea', takeTheirs: 'Folosește-o pe cealaltă', showTheirs: 'Arată cealaltă variantă', emptyText: '(gol)',
+    stuck: 'Încă nesalvate, așteaptă decizia ta:',
+    gone: 'A fost șters de pe alt dispozitiv, dar textul tău e încă aici.', restore: 'Păstrează textul meu', discard: 'Șterge și aici',
+  },
   oops: {
     noDateTitle: 'Ups! Data asta nu există.',
     noDate: 'Am răsfoit calendarul filă cu filă, și „{{value}}” nu e pe niciuna.',
     noMonth: 'Am verificat toate bonurile din sertar, și „{{value}}” nu e o lună pe niciunul.',
-    backToCalendar: 'Înapoi la calendar', backToFinance: 'Înapoi la finanțe',
+    backToCalendar: 'Înapoi la calendar', backToFinance: 'Înapoi la finanțe', backToJournal: 'Înapoi la pagina de azi',
+    futureTitle: 'Ups! Încă n-am ajuns acolo.', future: 'Ziua asta nu a venit încă. Revino și spune-ne cum a fost.',
     crashTitle: 'Ups! Ceva s-a stricat.',
     crash: 'Pagina asta s-a împiedicat în propriile picioare. Restul aplicației e în regulă.',
     tryAgain: 'Încearcă din nou', home: 'Mergi la panou', details: 'Detalii pentru curioși',
@@ -118,6 +141,7 @@ const ro: Messages = {
     offline: 'Serverul nu răspunde. Tunelul sau VPN-ul e pornit?',
     too_large: 'E peste un miliard de RON. Prea mult pentru o singură tranzacție.', category_gone: 'Categoria a fost ștearsă. Alege alta.',
     invalid_amount: 'Scrie o sumă peste zero, de exemplu 12,50 sau 1.250,50.', no_rate: 'Încă nu avem un curs pentru moneda asta: scrie-l tu.',
+    text_too_long: 'Textul e prea lung ca să fie salvat (cel mult 100.000 de caractere).', future: 'Ziua asta nu a venit încă.',
     title: 'Eroare', fields: { title: 'Titlu', name: 'Nume', notes: 'Notițe', tags: 'Etichete', dueDate: 'Termen', from: 'De la', to: 'Până la' },
     http: {
       0: 'Fără conexiune', 400: 'Cerere greșită', 403: 'Nepermis', 404: 'Nu a fost găsit', 409: 'Conflict', 413: 'Prea mare',

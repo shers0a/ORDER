@@ -1,10 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { useMe } from '../auth'
 import { TaskRow } from '../components/TaskRow'
-import { todayIn } from '../dates'
 import { parseQuickAdd, useListMutations, useLists, useTaskMutations, useTasks } from '../todo'
+import { useToday } from '../today'
 import type { TaskView } from '../types'
 
 const views: TaskView[] = ['today', 'upcoming', 'inbox', 'all', 'done']
@@ -12,7 +11,7 @@ const views: TaskView[] = ['today', 'upcoming', 'inbox', 'all', 'done']
 /** /tasks?view=today, or /tasks?list=<id> for one list. */
 export function Tasks() {
   const { t } = useTranslation()
-  const me = useMe()
+  const today = useToday()
   const [params, setParams] = useSearchParams()
   const listId = params.get('list') ?? undefined
   const view: TaskView = listId ? 'all' : ((params.get('view') as TaskView) ?? 'today')
@@ -32,7 +31,7 @@ export function Tasks() {
         title,
         tags,
         listId: listId ?? null,
-        dueDate: view === 'today' ? todayIn(me.timeZone) : null,
+        dueDate: view === 'today' ? today : null,
       },
       { onSuccess: () => setText('') },
     )

@@ -26,6 +26,7 @@ public static class DemoSeed
     {
         if (!await db.Users.AnyAsync()) await SeedAccountsAsync(db, hasher, logger);
         await SeedFinanceAsync(db);
+        await SeedWritingAsync(db);
     }
 
     /// <summary>On its own, so demo databases from before the finance module get its data too.</summary>
@@ -77,6 +78,57 @@ public static class DemoSeed
             for (var i = 0; i < 2; i++) Add(2, m.AddDays(random.Next(28)), 30 + random.Next(270) * scale, i == 0 ? (ro ? "Abonament metrou" : "Fuel") : null);
             if (random.Next(2) == 0) Add(4, m.AddDays(random.Next(28)), 60 + random.Next(300), ro ? "Farmacie" : "Pharmacy");
         }
+    }
+
+    /// <summary>Notes and journal, on their own for the same reason as finance.</summary>
+    private static async Task SeedWritingAsync(AppDb db)
+    {
+        if (await db.Notes.IgnoreQueryFilters().AnyAsync() || await db.JournalEntries.IgnoreQueryFilters().AnyAsync()) return;
+        var today = Clock.Today(Clock.Zone("Europe/Bucharest"));
+
+        if (await db.Users.SingleOrDefaultAsync(u => u.Username == "admin") is { } alex)
+        {
+            Note(db, alex.Id, 2, "Wi-Fi and house stuff", "Router: in the hallway cupboard.\nBoiler service: every October, Mr. Ionescu.\nSpare keys: with the neighbours at no. 4.", ["home"], pinned: true);
+            Note(db, alex.Id, 0, "Ski trip packing list", "- gloves\n- goggles\n- wool socks (2 pairs)\n- power bank\n- card games\n\nCheck the snow report on Thursday.", ["travel"]);
+            Note(db, alex.Id, 5, "Books to read", "Designing Data-Intensive Applications\nThe Pragmatic Programmer\nSolenoid, Mircea Cărtărescu", ["books"]);
+            Note(db, alex.Id, 9, "Ciorbă de perișoare", "Rețeta mamei:\n500 g carne tocată, 50 g orez, 1 ou, leuștean.\nBorș la final, nu mai devreme.", ["recipes", "home"]);
+            Note(db, alex.Id, 21, "", "Gift idea for mom: the blue scarf from the shop near the park", []);
+            string[] texts =
+            [
+                "Slow morning, good coffee. Got through most of the list and still had time for a walk in the park.",
+                "Long day at work. The report is finally taking shape, but I need to stop saying yes to every meeting.",
+                "Gym, then dinner at Café Verona with Ana. We planned half of the ski trip on a napkin.",
+                "Did not sleep well. Kept it simple: laundry, groceries, a film.",
+                "Called mom. She told the story about the goat again, and it gets better every time.",
+                "Fixed the kitchen tap myself. It only took three trips to the shop.",
+            ];
+            var random = new Random(5);
+            for (var i = 1; i < 60; i++)
+                if (random.Next(10) < 6) Page(db, alex.Id, today.AddDays(-i), texts[random.Next(texts.Length)], random.Next(6) == 0 ? null : 2 + random.Next(4));
+            Page(db, alex.Id, today.AddYears(-1), "First snow of the year. We built a very small and very ugly snowman.", 5);
+            Page(db, alex.Id, today.AddYears(-2), "Moved the last boxes in. Slept on the floor, happy.", 4);
+        }
+        if (await db.Users.SingleOrDefaultAsync(u => u.Username == "ana") is { } ana)
+        {
+            Note(db, ana.Id, 1, "Întrebări pentru examen", "1. Grafuri: Dijkstra vs. Bellman-Ford\n2. Programare dinamică\n3. Ce intră din capitolul 4?", ["facultate"], pinned: true);
+            Note(db, ana.Id, 6, "Plăcintă cu mere", "1 kg mere, scorțișoară, foi de plăcintă. 180 °C, 40 de minute.", ["rețete"]);
+            Page(db, ana.Id, today.AddDays(-1), "Am învățat toată ziua. Mașina iar n-a pornit, așa că am mers pe jos.", 3);
+            Page(db, ana.Id, today.AddDays(-3), "Yoga și ceai cu fetele. O zi bună.", 5);
+        }
+        await db.SaveChangesAsync();
+
+        void Note(AppDb db, Guid userId, int daysAgo, string title, string body, List<string> tags, bool pinned = false) =>
+            db.Notes.Add(new Note
+            {
+                UserId = userId, Title = title, Body = body, Tags = tags, Pinned = pinned,
+                CreatedAt = DateTime.UtcNow.AddDays(-daysAgo), UpdatedAt = DateTime.UtcNow.AddDays(-daysAgo),
+            });
+
+        void Page(AppDb db, Guid userId, DateOnly day, string body, int? mood) =>
+            db.JournalEntries.Add(new JournalEntry
+            {
+                UserId = userId, Day = day, Body = body, Mood = mood, UpdatedAt = day.ToDateTime(new TimeOnly(19, 0), DateTimeKind.Utc),
+            });
     }
 
     private static async Task SeedAccountsAsync(AppDb db, IPasswordHasher<User> hasher, ILogger logger)
@@ -159,7 +211,7 @@ public static class DemoSeed
     private static void SeedActivity(AppDb db, Guid userId, DateOnly today, int seed, double density)
     {
         var random = new Random(seed);
-        string[] modules = ["todo", "todo", "todo", "calendar", "finance"];
+        string[] modules = ["todo", "todo", "todo", "calendar", "finance", "notes", "journal"];
         for (var d = today.AddDays(-364); d < today; d = d.AddDays(1))
         {
             var weekend = d.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;

@@ -1,6 +1,6 @@
 const en = {
   app: { name: 'ORDER', loading: 'Loading…', offline: "Can't reach the server. Is the tunnel or VPN up?", retry: 'Retry' },
-  nav: { dashboard: 'Dashboard', tasks: 'Tasks', calendar: 'Calendar', finance: 'Finance', settings: 'Settings', admin: 'Users' },
+  nav: { dashboard: 'Dashboard', tasks: 'Tasks', calendar: 'Calendar', finance: 'Finance', notes: 'Notes', journal: 'Journal', settings: 'Settings', admin: 'Users' },
   common: {
     save: 'Save', cancel: 'Cancel', delete: 'Delete', confirmDelete: 'Really delete?', add: 'Add', close: 'Close',
     edit: 'Edit', saved: 'Saved',
@@ -23,6 +23,7 @@ const en = {
     today: 'Today', upcoming: 'Coming up', activity: 'Activity', allTasks: 'All tasks →',
     nothingToday: 'Nothing due today. Enjoy it.', nothingUpcoming: 'Nothing scheduled.',
     agenda: 'Schedule', nothingScheduled: 'No events today.', openCalendar: 'Calendar →', money: 'Money in {{month}}', openFinance: 'Finance →',
+    openJournal: 'Journal →', allNotes: 'All notes →',
   },
   heatmap: {
     total_one: '{{count}} action in this period', total_other: '{{count}} actions in this period',
@@ -84,11 +85,33 @@ const en = {
     starter: 'Categories show where your money goes. Start with a common set and change it as you like, or make your own.',
     addDefaults: 'Add the usual categories', goneTitle: 'This entry is gone',
   },
+  notes: {
+    new: 'New note', search: 'Search notes…', allTags: 'All', none: 'No notes yet. Write down the first thing on your mind.',
+    noMatch: 'No note matches.', untitled: 'Untitled', title: 'Title', body: 'Write…', pin: 'Pin', unpin: 'Unpin', pinned: 'Pinned',
+    tags: 'Tags', addTag: 'Add a tag…', removeTag: 'Remove the tag {{tag}}', back: '‹ Notes', edited: 'Edited {{date}}',
+    pick: 'Pick a note, or start a new one.', goneTitle: 'This note isn’t here', gone: 'It may have been deleted on another device.',
+  },
+  journal: {
+    placeholder: 'What happened today? What’s on your mind?', pastPlaceholder: 'Nothing written on this day. It’s never too late.',
+    mood: 'Mood', moods: ['Awful', 'Bad', 'Okay', 'Good', 'Great'], howWasToday: 'How was today?', writeToday: 'Write about today…',
+    decide: 'Today’s page has a change that needs your decision →',
+    today: 'Today', previousDay: 'Previous day', nextDay: 'Next day', previousMonth: 'Previous month', nextMonth: 'Next month',
+    search: 'Search the journal…', noMatch: 'Nothing found.', earlier: 'On this day', written: 'written',
+  },
+  drafts: {
+    saving: 'Saving…', saved: 'Saved', offline: 'Not sent yet. Kept on this device, trying again…',
+    keptTitle: 'Not sent yet', kept: 'Can’t reach the server. Your text is kept on this device and is sent once it’s back.',
+    conflict: 'This was changed on another device while you were writing. Which one do you want to keep?',
+    keepMine: 'Keep mine', takeTheirs: 'Use the other one', showTheirs: 'Show the other one', emptyText: '(empty)',
+    stuck: 'Not saved yet, waiting for your decision:',
+    gone: 'This was deleted on another device, but your text is still here.', restore: 'Keep my text', discard: 'Delete it here too',
+  },
   oops: {
     noDateTitle: 'Oops! No such date.',
     noDate: 'We flipped through every page of the calendar, and “{{value}}” isn’t on any of them.',
     noMonth: 'We checked every receipt in the drawer, and “{{value}}” isn’t a month on any of them.',
-    backToCalendar: 'Back to the calendar', backToFinance: 'Back to finance',
+    backToCalendar: 'Back to the calendar', backToFinance: 'Back to finance', backToJournal: 'Back to today’s page',
+    futureTitle: 'Oops! Not there yet.', future: 'That day hasn’t happened. Come back and tell us how it went.',
     crashTitle: 'Oops! Something broke.',
     crash: 'This page tripped over its own feet. The rest of ORDER is fine.',
     tryAgain: 'Try again', home: 'Go to the dashboard', details: 'Details for the curious',
@@ -111,6 +134,7 @@ const en = {
     offline: "Can't reach the server. Is the tunnel or VPN up?",
     too_large: 'That is over a billion RON. Too much for one entry.', category_gone: 'That category was deleted. Pick another one.',
     invalid_amount: 'Enter an amount above zero, like 12.50 or 1,250.50.', no_rate: 'No exchange rate for this currency yet: type one.',
+    text_too_long: 'This text is too long to save (100,000 characters at most).', future: 'That day hasn’t happened yet.',
     title: 'Error', fields: { title: 'Title', name: 'Name', notes: 'Notes', tags: 'Tags', dueDate: 'Due date', from: 'From', to: 'To' },
     http: {
       0: 'Offline', 400: 'Bad request', 403: 'Not allowed', 404: 'Not found', 409: 'Conflict', 413: 'Too large',

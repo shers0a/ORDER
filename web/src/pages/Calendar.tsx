@@ -5,7 +5,8 @@ import { useMe } from '../auth'
 import { dayOf, evStyle, formatTime, isAllDayOn, layoutDay, newEvent, onDay, useCalendar, useNow } from '../calendar'
 import { EventDialog } from '../components/EventDialog'
 import { NoSuchDate } from '../components/Oops'
-import { addDays, displayDay, isDay, todayIn, weekday } from '../dates'
+import { addDays, displayDay, isDay, weekday } from '../dates'
+import { useToday } from '../today'
 import { useTaskMutations } from '../todo'
 import type { CalendarData, EventInput, Occurrence, TaskDue } from '../types'
 
@@ -17,22 +18,21 @@ const HOUR = 48 // px per hour in the time grid
 
 /** /calendar?view=month&date=2026-12-20; a hand-edited or broken link gets the "no such date" page, not a crash. */
 export function Calendar() {
-  const me = useMe()
+  const today = useToday()
   const [params] = useSearchParams()
   const date = params.get('date')
   const view = params.get('view')
   if (date !== null && !isDay(date)) return <NoSuchDate value={date} />
   if (view !== null && !(views as readonly string[]).includes(view)) return <NoSuchDate value={view} />
   return (
-    <CalendarPage date={date ?? todayIn(me.timeZone)}
+    <CalendarPage date={date ?? today}
       view={(view as View | null) ?? (window.matchMedia('(max-width: 760px)').matches ? 'day' : 'month')} />
   )
 }
 
 function CalendarPage({ view, date }: { view: View; date: string }) {
   const { t, i18n } = useTranslation()
-  const me = useMe()
-  const today = todayIn(me.timeZone)
+  const today = useToday()
   const [, setParams] = useSearchParams()
   const [dialog, setDialog] = useState<Dialog>(null)
 

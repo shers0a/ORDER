@@ -283,7 +283,7 @@ public static class TodoEndpoints
             .When(input.Repeat is { } repeat && !Enum.IsDefined(repeat), "repeat", "invalid")
             .When(input.Status is { } status && !Enum.IsDefined(status), "status", "invalid")
             .When(input.DueDate is { } due && !Days.InRange(due), "dueDate", "invalid")
-            .When(input.Tags is { Count: > 20 } || input.Tags?.Any(t => t.Length > 40) == true, "tags", "invalid");
+            .When(input.Tags is { Count: > 20 } || input.Tags?.Any(t => t is null or { Length: > 40 }) == true, "tags", "invalid");
 
         // The query filters make another user's list or task look like it does not exist.
         if (input.ListId is { } listId && !await db.TodoLists.AnyAsync(l => l.Id == listId))

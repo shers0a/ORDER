@@ -13,6 +13,8 @@ public class AppDb(DbContextOptions<AppDb> options, ICurrentUser currentUser) : 
     public DbSet<FinanceCategory> FinanceCategories => Set<FinanceCategory>();
     public DbSet<FinanceEntry> FinanceEntries => Set<FinanceEntry>();
     public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
+    public DbSet<Note> Notes => Set<Note>();
+    public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
 
     // Read by the query filters on every query: a user only ever sees their own rows.
     private Guid? CurrentUserId => currentUser.UserId;
@@ -48,6 +50,14 @@ public class AppDb(DbContextOptions<AppDb> options, ICurrentUser currentUser) : 
         entry.Property(e => e.Note).HasMaxLength(500);
         entry.HasOne<FinanceCategory>().WithMany().HasForeignKey(e => e.CategoryId).OnDelete(DeleteBehavior.SetNull);
         entry.HasIndex(e => new { e.UserId, e.Day });
+
+        var note = Owned<Note>(b);
+        note.Property(n => n.Title).HasMaxLength(200);
+        note.Property(n => n.Version).IsConcurrencyToken();
+
+        var page = Owned<JournalEntry>(b);
+        page.Property(e => e.Version).IsConcurrencyToken();
+        page.HasIndex(e => new { e.UserId, e.Day }).IsUnique();
 
         b.Entity<ExchangeRate>(e =>
         {

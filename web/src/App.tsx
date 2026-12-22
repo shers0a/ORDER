@@ -10,6 +10,8 @@ import { AuthPage } from './pages/AuthPage'
 import { Calendar } from './pages/Calendar'
 import { Dashboard } from './pages/Dashboard'
 import { Finance } from './pages/Finance'
+import { Journal } from './pages/Journal'
+import { Notes } from './pages/Notes'
 import { Settings } from './pages/Settings'
 import { Tasks } from './pages/Tasks'
 
@@ -39,7 +41,8 @@ function Main() {
   }, [user, i18n])
 
   if (status.isPending) return <div className="splash">{t('app.loading')}</div>
-  if (status.isError)
+  // Only when it's not known who is here. Otherwise the page stays as it is, with whatever is being written on it.
+  if (!status.data)
     return (
       <div className="splash">
         <p>{t('app.offline')}</p>
@@ -50,7 +53,8 @@ function Main() {
   if (!user) return <AuthPage mode="login" />
 
   return (
-    <MeContext.Provider value={user}>
+    // Keyed by user: nothing one person had open carries over to the next.
+    <MeContext.Provider key={user.id} value={user}>
       <LiveSync />
       <Routes>
         <Route element={<Layout />}>
@@ -58,6 +62,8 @@ function Main() {
           <Route path="tasks" element={<Tasks />} />
           <Route path="calendar" element={<Calendar />} />
           <Route path="finance" element={<Finance />} />
+          <Route path="notes/:id?" element={<Notes />} />
+          <Route path="journal" element={<Journal />} />
           <Route path="settings" element={<Settings />} />
           {user.isAdmin && <Route path="admin" element={<Admin />} />}
           <Route path="*" element={<Navigate to="/" replace />} />

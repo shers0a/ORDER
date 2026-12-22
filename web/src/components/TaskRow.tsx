@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useMe } from '../auth'
-import { daysBetween, displayDay, todayIn } from '../dates'
+import { daysBetween, displayDay } from '../dates'
+import { useToday } from '../today'
 import { parseQuickAdd, toInput, useLists, useTaskMutations } from '../todo'
 import type { ItemInput, Repeat, TodoItem } from '../types'
 import { FormError, IntInput } from './Field'
@@ -47,8 +47,8 @@ export function TaskRow({ item, compact = false }: { item: TodoItem; compact?: b
 
 export function DueBadge({ day }: { day: string }) {
   const { t, i18n } = useTranslation()
-  const me = useMe()
-  const diff = daysBetween(todayIn(me.timeZone), day)
+  const today = useToday()
+  const diff = daysBetween(today, day)
   const label =
     diff === 0 ? t('tasks.today') : diff === 1 ? t('tasks.tomorrow') : diff === -1 ? t('tasks.yesterday') : displayDay(day, i18n.language)
   return <span className={`pill ${diff < 0 ? 'pill-overdue' : diff === 0 ? 'pill-today' : ''}`}>{label}</span>

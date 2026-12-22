@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Order.Api.Auth;
 using Order.Api.Data;
 
@@ -28,5 +29,13 @@ public class ActivityLog(AppDb db, UserContext me)
             Action = action,
             Day = await me.TodayAsync(),
         });
+    }
+
+    /// <summary>For autosave, which runs every few seconds: the same action counts once a day, however often it's saved.</summary>
+    public async Task RecordOnceAsync(string module, string action)
+    {
+        var today = await me.TodayAsync();
+        if (!await db.ActivityEvents.AnyAsync(a => a.Day == today && a.Module == module && a.Action == action))
+            await RecordAsync(module, action);
     }
 }

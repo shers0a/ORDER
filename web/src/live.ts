@@ -1,12 +1,16 @@
 import { useEffect } from 'react'
 import { useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { clientId } from './api'
+import { useMe } from './auth'
+import { flushDrafts, sendLeftovers } from './drafts'
 
 /** What to refetch when the server says a module changed. */
 const affects: Record<string, QueryKey[]> = {
   todo: [['todo'], ['calendar'], ['activity']], // tasks with a due date show on the calendar
   calendar: [['calendar'], ['activity']],
   finance: [['finance'], ['activity']],
+  notes: [['notes'], ['activity']],
+  journal: [['journal'], ['activity']],
   me: [['status']], // name, language, time zone; or the session ended (password changed, account deleted)
 }
 
@@ -19,6 +23,7 @@ const affects: Record<string, QueryKey[]> = {
  */
 export function useLiveSync() {
   const qc = useQueryClient()
+  const { id: userId } = useMe()
   useEffect(() => {
     let source: EventSource | null = null
     let retry: number | undefined
@@ -33,14 +38,17 @@ export function useLiveSync() {
     const connect = () => {
       disconnect()
       if (document.hidden) {
+        void flushDrafts(userId) // a phone may close the app any moment now
         connectedBefore = true // whatever it loaded in the background may be old by the time it's looked at
         return
       }
-      source = new EventSource('/api/live')
+      source = new EventSource(`/api/live?user=${userId}`)
       source.addEventListener('hello', () => {
         // Back after a drop (sleep, tunnel down, server restart): catch up on whatever was missed meanwhile.
         if (connectedBefore) void qc.invalidateQueries()
         connectedBefore = true
+        // The server is back: send whatever was written without it.
+        void flushDrafts(userId).then(() => sendLeftovers(userId))
       })
       source.addEventListener('change', (e) => {
         const [module, client] = (e as MessageEvent<string>).data.split(' ')
@@ -51,6 +59,7 @@ export function useLiveSync() {
         // A dropped connection retries by itself; a refused one (server down, signed out) closes, so try again later.
         if (source?.readyState === EventSource.CLOSED) {
           retry = window.setTimeout(connect, 15_000)
+          void qc.invalidateQueries({ queryKey: ['status'] }) // refused: perhaps someone else is signed in now
         }
       }
     }
@@ -61,5 +70,5 @@ export function useLiveSync() {
       document.removeEventListener('visibilitychange', connect)
       disconnect()
     }
-  }, [qc])
+  }, [qc, userId])
 }

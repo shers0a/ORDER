@@ -1,6 +1,16 @@
 /** Names this tab to the server, so the live feed doesn't echo the tab's own changes back to it. */
 export const clientId = Math.random().toString(36).slice(2, 12)
 
+/**
+ * The user this tab is showing. Every request names them: the session cookie belongs to the whole browser, so another
+ * tab may have signed someone else in, and the server must not take this tab's requests for theirs.
+ */
+let currentUser: string | null = null
+export const apiUser = () => currentUser
+export const setApiUser = (id: string | null) => {
+  currentUser = id
+}
+
 /** An API failure. `fields` holds validation error codes per field, e.g. { username: ['taken'] }. */
 export class ApiError extends Error {
   readonly status: number
@@ -22,13 +32,17 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
+async function request<T>(method: string, url: string, body?: unknown, user = currentUser): Promise<T> {
   let res: Response
   try {
     res = await fetch(url, {
       method,
       credentials: 'same-origin',
-      headers: body === undefined ? { 'X-Client': clientId } : { 'X-Client': clientId, 'Content-Type': 'application/json' },
+      headers: {
+        'X-Client': clientId,
+        ...(user && { 'X-User': user }),
+        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
@@ -49,8 +63,9 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
 }
 
 export const api = {
-  get: <T>(url: string) => request<T>('GET', url),
+  /** `user`: whose request it is, when that may no longer be the one on screen. */
+  get: <T>(url: string, user?: string) => request<T>('GET', url, undefined, user),
   post: <T>(url: string, body?: unknown) => request<T>('POST', url, body ?? {}),
-  put: <T>(url: string, body: unknown) => request<T>('PUT', url, body),
+  put: <T>(url: string, body: unknown, user?: string) => request<T>('PUT', url, body, user),
   del: (url: string) => request<void>('DELETE', url),
 }

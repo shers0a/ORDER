@@ -109,3 +109,14 @@ export type MonthTotals = { month: string; income: number; expense: number }
 export type FinanceMonth = { month: string; entries: FinanceEntry[]; history: MonthTotals[] }
 
 export type Rates = { day: string | null; rates: Record<string, number> }
+
+/** What a note's editor changes; what the server adds is in Note. */
+export type NoteText = { title: string; body: string; tags: string[]; pinned: boolean }
+export type Note = NoteText & { id: string; updatedAt: string; version: string | null }
+export type NoteSummary = { id: string; title: string; excerpt: string; tags: string[]; pinned: boolean; updatedAt: string }
+export type NotesData = { notes: NoteSummary[]; tags: { name: string; count: number }[] }
+
+/** `mood` is 1 (awful) to 5 (great). */
+export type PageText = { body: string; mood: number | null }
+export type JournalPage = PageText & { day: string; version: string | null }
+export type JournalSummary = { day: string; mood: number | null; excerpt: string }
