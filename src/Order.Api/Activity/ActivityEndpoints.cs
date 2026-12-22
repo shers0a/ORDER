@@ -19,13 +19,17 @@ public static class ActivityEndpoints
 
     /// <summary>Activity per day, for the GitHub-style chart. Defaults to the last 365 days, all modules.</summary>
     private static async Task<Results<Ok<HeatmapDto>, ValidationProblem>> Heatmap(
-        AppDb db, UserContext me, DateOnly? from, DateOnly? to, string? module)
+        AppDb db, UserContext me, string? from, string? to, string? module)
     {
         if (module is not null && !Modules.All.Contains(module)) return Errors.Single("module", "invalid");
 
         var today = await me.TodayAsync();
-        var end = to ?? today;
-        var start = from ?? end.AddDays(-364);
+        var errors = new Errors()
+            .When(from is not null && Days.Parse(from) is null, "from", "invalid")
+            .When(to is not null && Days.Parse(to) is null, "to", "invalid");
+        if (errors.Any) return errors.Problem();
+        var end = Days.Parse(to) ?? today;
+        var start = Days.Parse(from) ?? end.AddDays(-364);
         if (start > end || end.DayNumber - start.DayNumber > 366 * 5) return Errors.Single("from", "invalid");
 
         var query = db.ActivityEvents.Where(a => a.Day >= start && a.Day <= end);

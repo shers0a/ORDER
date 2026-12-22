@@ -5,7 +5,8 @@ import { queryClient } from './queryClient'
 import type { Status, User } from './types'
 
 export function useStatus() {
-  return useQuery({ queryKey: ['status'], queryFn: () => api.get<Status>('/api/auth/status') })
+  // App shows its own "can't reach the server" screen for this one.
+  return useQuery({ queryKey: ['status'], queryFn: () => api.get<Status>('/api/auth/status'), meta: { inlineErrors: true } })
 }
 
 export const MeContext = createContext<User | null>(null)

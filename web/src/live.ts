@@ -1,0 +1,64 @@
+import { useEffect } from 'react'
+import { useQueryClient, type QueryKey } from '@tanstack/react-query'
+import { clientId } from './api'
+
+/** What to refetch when the server says a module changed. */
+const affects: Record<string, QueryKey[]> = {
+  todo: [['todo'], ['calendar'], ['activity']], // tasks with a due date show on the calendar
+  calendar: [['calendar'], ['activity']],
+  me: [['status']], // name, language, time zone; or the session ended (password changed, account deleted)
+}
+
+/**
+ * Live sync: a change on one device shows up on the others within a moment. The server keeps a Server-Sent Events
+ * stream open and names each module that changed; this refetches its data the usual way.
+ *
+ * Only a visible tab listens. Over plain http a browser allows six connections per server, and every stream holds one:
+ * six open tabs would leave none for requests. A tab coming back into view reconnects and catches up.
+ */
+export function useLiveSync() {
+  const qc = useQueryClient()
+  useEffect(() => {
+    let source: EventSource | null = null
+    let retry: number | undefined
+    let connectedBefore = false
+
+    const disconnect = () => {
+      window.clearTimeout(retry)
+      source?.close()
+      source = null
+    }
+
+    const connect = () => {
+      disconnect()
+      if (document.hidden) {
+        connectedBefore = true // whatever it loaded in the background may be old by the time it's looked at
+        return
+      }
+      source = new EventSource('/api/live')
+      source.addEventListener('hello', () => {
+        // Back after a drop (sleep, tunnel down, server restart): catch up on whatever was missed meanwhile.
+        if (connectedBefore) void qc.invalidateQueries()
+        connectedBefore = true
+      })
+      source.addEventListener('change', (e) => {
+        const [module, client] = (e as MessageEvent<string>).data.split(' ')
+        if (client === clientId) return // this tab made the change and already refreshed
+        for (const queryKey of affects[module] ?? []) void qc.invalidateQueries({ queryKey })
+      })
+      source.onerror = () => {
+        // A dropped connection retries by itself; a refused one (server down, signed out) closes, so try again later.
+        if (source?.readyState === EventSource.CLOSED) {
+          retry = window.setTimeout(connect, 15_000)
+        }
+      }
+    }
+
+    connect()
+    document.addEventListener('visibilitychange', connect)
+    return () => {
+      document.removeEventListener('visibilitychange', connect)
+      disconnect()
+    }
+  }, [qc])
+}

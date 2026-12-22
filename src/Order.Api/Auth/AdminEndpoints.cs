@@ -41,7 +41,7 @@ public static class AdminEndpoints
     }
 
     private static async Task<Results<NoContent, NotFound, ValidationProblem>> ResetPassword(
-        Guid id, ResetPasswordInput input, AppDb db, IPasswordHasher<User> hasher)
+        Guid id, ResetPasswordInput input, AppDb db, IPasswordHasher<User> hasher, Live.LiveFeed feed)
     {
         if (!AuthEndpoints.IsPasswordOk(input.Password)) return Errors.Single("password", "too_short");
         var user = await db.Users.FindAsync(id);
@@ -50,14 +50,16 @@ public static class AdminEndpoints
         user.PasswordHash = hasher.HashPassword(user, input.Password);
         user.SecurityStamp = User.NewStamp();
         await db.SaveChangesAsync();
+        feed.Publish(id, "me"); // their open tabs re-check the session, and land on the sign-in page
         return TypedResults.NoContent();
     }
 
     /// <summary>Deletes the account and, through cascading foreign keys, all of its data.</summary>
-    private static async Task<Results<NoContent, NotFound, ValidationProblem>> Delete(Guid id, AppDb db, ICurrentUser current)
+    private static async Task<Results<NoContent, NotFound, ValidationProblem>> Delete(Guid id, AppDb db, ICurrentUser current, Live.LiveFeed feed)
     {
         if (id == current.UserId) return Errors.Single("id", "cannot_delete_self");
         var deleted = await db.Users.Where(u => u.Id == id).ExecuteDeleteAsync();
+        if (deleted > 0) feed.Publish(id, "me");
         return deleted == 0 ? TypedResults.NotFound() : TypedResults.NoContent();
     }
 }

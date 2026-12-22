@@ -9,6 +9,7 @@ using Order.Api.Activity;
 using Order.Api.Auth;
 using Order.Api.Calendar;
 using Order.Api.Data;
+using Order.Api.Live;
 using Order.Api.Todo;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -27,6 +28,7 @@ builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddScoped<UserContext>();
 builder.Services.AddScoped<ActivityLog>();
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddSingleton<LiveFeed>();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o =>
@@ -56,6 +58,10 @@ builder.Services.AddRateLimiter(o =>
 
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 builder.Services.AddProblemDetails();
+// A request the framework cannot read (broken JSON, a missing or malformed query value) is the client's mistake:
+// 400, not 500. In Development minimal APIs throw for these instead of answering 400 themselves.
+builder.Services.Configure<ExceptionHandlerOptions>(o =>
+    o.StatusCodeSelector = ex => ex is BadHttpRequestException bad ? bad.StatusCode : StatusCodes.Status500InternalServerError);
 
 var app = builder.Build();
 
@@ -80,12 +86,14 @@ app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
+app.UseLiveChanges();
 
 app.MapAuth();
 app.MapAdmin();
 app.MapActivity();
 app.MapTodo();
 app.MapCalendar();
+app.MapLive();
 
 // Unknown API paths are 404s; every other path is a page of the web app.
 app.Map("/api/{**rest}", () => Results.NotFound());

@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode } from 'react'
+import { useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api'
 
@@ -32,4 +32,26 @@ export function FormError({ error, fields = [] }: { error: unknown; fields?: str
   if (!(error instanceof ApiError)) return error ? <ErrorText code="generic" /> : null
   const onAField = fields.some((f) => error.code(f))
   return onAField ? null : <p className="form-error"><ErrorText code={error.code() ?? 'generic'} /></p>
+}
+
+/**
+ * A whole number you can clear and retype: while the box is empty or out of range the last good value stays,
+ * and leaving the box puts it back. (Turning "" into 1 on every keystroke made "delete 1, type 2" read 12.)
+ */
+export function IntInput({ value, min, max, onValue, ...input }: {
+  value: number; min: number; max: number; onValue: (n: number) => void
+} & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'min' | 'max' | 'onChange' | 'type'>) {
+  const [text, setText] = useState(String(value))
+  return (
+    <input {...input} type="number" inputMode="numeric" step={1} min={min} max={max} value={text}
+      onChange={(e) => {
+        setText(e.target.value)
+        const n = Number(e.target.value)
+        if (e.target.value.trim() !== '' && Number.isInteger(n) && n >= min && n <= max) onValue(n)
+      }}
+      onBlur={(e) => {
+        setText(String(value))
+        input.onBlur?.(e)
+      }} />
+  )
 }

@@ -206,7 +206,9 @@ public static class TodoEndpoints
         item.CompletedAt = DateTime.UtcNow;
 
         TodoItem? next = null;
-        if (item.Repeat != RepeatFrequency.None && item.ParentId is null)
+        if (item.Repeat != RepeatFrequency.None && item.ParentId is null
+            && Recurrence.NextDue(item.DueDate, item.Repeat, item.RepeatInterval, await me.TodayAsync()) is var nextDue
+            && Days.InRange(nextDue)) // past the last year the app accepts, the series simply ends
         {
             next = new TodoItem
             {
@@ -218,7 +220,7 @@ public static class TodoEndpoints
                 Repeat = item.Repeat,
                 RepeatInterval = item.RepeatInterval,
                 SortOrder = item.SortOrder,
-                DueDate = Recurrence.NextDue(item.DueDate, item.Repeat, item.RepeatInterval, await me.TodayAsync()),
+                DueDate = nextDue,
             };
             db.TodoItems.Add(next);
 
@@ -278,6 +280,9 @@ public static class TodoEndpoints
             .When(input.Notes is { Length: > 20_000 }, "notes", "too_long")
             .When(input.Priority is < 0 or > 3, "priority", "invalid")
             .When(input.RepeatInterval is < 1 or > 365, "repeatInterval", "invalid")
+            .When(input.Repeat is { } repeat && !Enum.IsDefined(repeat), "repeat", "invalid")
+            .When(input.Status is { } status && !Enum.IsDefined(status), "status", "invalid")
+            .When(input.DueDate is { } due && !Days.InRange(due), "dueDate", "invalid")
             .When(input.Tags is { Count: > 20 } || input.Tags?.Any(t => t.Length > 40) == true, "tags", "invalid");
 
         // The query filters make another user's list or task look like it does not exist.

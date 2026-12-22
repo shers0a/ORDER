@@ -14,6 +14,7 @@ export function AuthPage({ mode }: { mode: 'setup' | 'login' }) {
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value })
 
   const submit = useMutation({
+    meta: { inlineErrors: true },
     mutationFn: () =>
       mode === 'setup'
         ? api.post<User>('/api/auth/setup', {

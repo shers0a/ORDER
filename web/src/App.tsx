@@ -3,6 +3,8 @@ import { Navigate, Route, Routes } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { MeContext, useStatus } from './auth'
 import { Layout } from './components/Layout'
+import { Toaster } from './components/Oops'
+import { useLiveSync } from './live'
 import { Admin } from './pages/Admin'
 import { AuthPage } from './pages/AuthPage'
 import { Calendar } from './pages/Calendar'
@@ -11,6 +13,21 @@ import { Settings } from './pages/Settings'
 import { Tasks } from './pages/Tasks'
 
 export default function App() {
+  return (
+    <>
+      <Main />
+      <Toaster />
+    </>
+  )
+}
+
+/** Mounted only while signed in: the stream needs a session. */
+function LiveSync() {
+  useLiveSync()
+  return null
+}
+
+function Main() {
   const { t, i18n } = useTranslation()
   const status = useStatus()
   const user = status.data?.user
@@ -33,6 +50,7 @@ export default function App() {
 
   return (
     <MeContext.Provider value={user}>
+      <LiveSync />
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Dashboard />} />
