@@ -4,7 +4,7 @@ import { useMe } from '../auth'
 import { daysBetween, displayDay, todayIn } from '../dates'
 import { parseQuickAdd, toInput, useLists, useTaskMutations } from '../todo'
 import type { ItemInput, Repeat, TodoItem } from '../types'
-import { FormError } from './Field'
+import { FormError, IntInput } from './Field'
 
 /** A task in a list: tick it off, or open it to edit everything. */
 export function TaskRow({ item, compact = false }: { item: TodoItem; compact?: boolean }) {
@@ -19,7 +19,7 @@ export function TaskRow({ item, compact = false }: { item: TodoItem; compact?: b
       <div className="task-line">
         <button
           className={`check prio-${item.priority}`}
-          aria-label={done ? t('tasks.reopen') : t('tasks.statuses.done')}
+          aria-label={t(done ? 'tasks.markOpen' : 'tasks.markDone', { title: item.title })}
           aria-pressed={done}
           disabled={toggle.isPending}
           onClick={() => toggle.mutate(item)}
@@ -132,9 +132,9 @@ function TaskEditor({ item, onClose }: { item: TodoItem; onClose: () => void }) 
               {draft.repeat !== 'none' && draft.repeat && (
                 <>
                   <span className="muted">{t('tasks.every')}</span>
-                  <input type="number" min={1} max={365} className="num" value={draft.repeatInterval}
-                    onChange={(e) => set('repeatInterval', Math.max(1, Number(e.target.value)))} />
-                  <span className="muted">{t(`tasks.units.${draft.repeat}`)}</span>
+                  <IntInput min={1} max={365} className="num" aria-label={t('tasks.interval')} value={draft.repeatInterval ?? 1}
+                    onValue={(n) => set('repeatInterval', n)} />
+                  <span className="muted">{t(`tasks.units.${draft.repeat}`, { count: draft.repeatInterval ?? 1 })}</span>
                 </>
               )}
             </div>
@@ -158,7 +158,8 @@ function TaskEditor({ item, onClose }: { item: TodoItem; onClose: () => void }) 
           <ul>
             {item.subtasks.map((s) => (
               <li key={s.id} className={s.status === 'done' ? 'task-done' : ''}>
-                <button className="check check-small" aria-pressed={s.status === 'done'} onClick={() => toggle.mutate(s)}>
+                <button className="check check-small" aria-pressed={s.status === 'done'} onClick={() => toggle.mutate(s)}
+                  aria-label={t(s.status === 'done' ? 'tasks.markOpen' : 'tasks.markDone', { title: s.title })}>
                   {s.status === 'done' ? '✓' : ''}
                 </button>
                 <span className="task-title">{s.title}</span>

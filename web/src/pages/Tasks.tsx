@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useMe } from '../auth'
-import { FormError } from '../components/Field'
 import { TaskRow } from '../components/TaskRow'
 import { todayIn } from '../dates'
 import { parseQuickAdd, useListMutations, useLists, useTaskMutations, useTasks } from '../todo'
@@ -72,7 +71,6 @@ export function Tasks() {
             <button className="btn btn-primary" disabled={create.isPending}>{t('common.add')}</button>
           </form>
         )}
-        <FormError error={create.error} />
 
         {tasks.isPending ? (
           <p className="muted">{t('app.loading')}</p>

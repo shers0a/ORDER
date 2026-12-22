@@ -26,7 +26,7 @@ function Profile() {
   const me = useMe()
   const [form, setForm] = useState({ displayName: me.displayName, language: me.language, timeZone: me.timeZone })
   const zones = useMemo(() => Intl.supportedValuesOf('timeZone'), [])
-  const save = useMutation({ mutationFn: () => api.put<User>('/api/auth/me', form), onSuccess: signedIn })
+  const save = useMutation({ mutationFn: () => api.put<User>('/api/auth/me', form), onSuccess: signedIn, meta: { inlineErrors: true } })
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -61,6 +61,7 @@ function Password() {
   const { t } = useTranslation()
   const [form, setForm] = useState({ currentPassword: '', newPassword: '' })
   const change = useMutation({
+    meta: { inlineErrors: true },
     mutationFn: () => api.put('/api/auth/password', form),
     onSuccess: () => setForm({ currentPassword: '', newPassword: '' }),
   })

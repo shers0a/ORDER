@@ -5,13 +5,16 @@ import { BrowserRouter } from 'react-router'
 import './i18n'
 import './styles.css'
 import App from './App'
+import { ErrorBoundary } from './components/Oops'
 import { queryClient } from './queryClient'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <App />
+        <ErrorBoundary>
+          <App />
+        </ErrorBoundary>
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,

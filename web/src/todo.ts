@@ -32,6 +32,7 @@ export function useTaskMutations() {
     update: useMutation({
       mutationFn: ({ id, input }: { id: string; input: ItemInput }) => api.put<TodoItem>(`/api/todo/items/${id}`, input),
       onSuccess,
+      meta: { inlineErrors: true }, // the task editor shows them
     }),
     toggle: useMutation({
       mutationFn: (item: Pick<TodoItem, 'id' | 'status'>) =>

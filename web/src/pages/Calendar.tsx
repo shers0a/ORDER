@@ -1,29 +1,43 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useMe } from '../auth'
-import { dayOf, formatTime, isAllDayOn, layoutDay, minutesOf, newEvent, onDay, useCalendar } from '../calendar'
+import { dayOf, evStyle, formatTime, isAllDayOn, layoutDay, newEvent, onDay, useCalendar, useNow } from '../calendar'
 import { EventDialog } from '../components/EventDialog'
-import { addDays, displayDay, todayIn, weekday } from '../dates'
+import { NoSuchDate } from '../components/Oops'
+import { addDays, displayDay, isDay, todayIn, weekday } from '../dates'
 import { useTaskMutations } from '../todo'
-import type { CalendarData, CalendarEvent, EventInput, Occurrence, TaskDue } from '../types'
+import type { CalendarData, EventInput, Occurrence, TaskDue } from '../types'
 
-type View = 'month' | 'week' | 'day'
-type Dialog = { event?: CalendarEvent; initial?: EventInput } | null
+const views = ['month', 'week', 'day'] as const
+type View = (typeof views)[number]
+type Dialog = { occurrence?: Occurrence; initial?: EventInput } | null
 
 const HOUR = 48 // px per hour in the time grid
 
-/** /calendar?view=month&date=2026-12-20 */
+/** /calendar?view=month&date=2026-12-20; a hand-edited or broken link gets the "no such date" page, not a crash. */
 export function Calendar() {
+  const me = useMe()
+  const [params] = useSearchParams()
+  const date = params.get('date')
+  const view = params.get('view')
+  if (date !== null && !isDay(date)) return <NoSuchDate value={date} />
+  if (view !== null && !(views as readonly string[]).includes(view)) return <NoSuchDate value={view} />
+  return (
+    <CalendarPage date={date ?? todayIn(me.timeZone)}
+      view={(view as View | null) ?? (window.matchMedia('(max-width: 760px)').matches ? 'day' : 'month')} />
+  )
+}
+
+function CalendarPage({ view, date }: { view: View; date: string }) {
   const { t, i18n } = useTranslation()
   const me = useMe()
   const today = todayIn(me.timeZone)
-  const [params, setParams] = useSearchParams()
-  const view = (params.get('view') as View) ?? (window.matchMedia('(max-width: 760px)').matches ? 'day' : 'month')
-  const date = params.get('date') ?? today
+  const [, setParams] = useSearchParams()
   const [dialog, setDialog] = useState<Dialog>(null)
 
-  const go = (next: { view?: View; date?: string }) => setParams({ view: next.view ?? view, date: next.date ?? date })
+  const go = (next: { view?: View; date?: string }, replace = false) =>
+    setParams({ view: next.view ?? view, date: next.date ?? date }, { replace })
 
   const monday = addDays(date, -weekday(date))
   const monthStart = `${date.slice(0, 7)}-01`
@@ -47,10 +61,10 @@ export function Calendar() {
     view === 'month'
       ? displayDay(monthStart, i18n.language, { month: 'long', year: 'numeric' })
       : view === 'week'
-        ? `${displayDay(monday, i18n.language, { day: 'numeric', month: 'short' })} – ${displayDay(addDays(monday, 6), i18n.language, { day: 'numeric', month: 'short', year: 'numeric' })}`
+        ? weekTitle(monday, i18n.language)
         : displayDay(date, i18n.language, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
-  const open = (o: Occurrence) => setDialog({ event: o.event })
+  const open = (o: Occurrence) => setDialog({ occurrence: o })
   const create = (day: string, minutes?: number, allDay = false) => setDialog({ initial: newEvent(day, minutes, allDay) })
 
   return (
@@ -64,7 +78,7 @@ export function Calendar() {
             <button className="btn btn-small" onClick={() => step(1)} aria-label={t('calendar.next')}>›</button>
           </div>
           <div className="btn-group" role="tablist">
-            {(['month', 'week', 'day'] as View[]).map((v) => (
+            {views.map((v) => (
               <button key={v} role="tab" aria-selected={view === v} className={`btn btn-small ${view === v ? 'btn-on' : ''}`}
                 onClick={() => go({ view: v })}>
                 {t(`calendar.views.${v}`)}
@@ -80,15 +94,23 @@ export function Calendar() {
       {data.data &&
         (view === 'month' ? (
           <MonthView data={data.data} month={monthStart.slice(0, 7)} today={today} selected={date}
-            onSelect={(d) => go({ date: d })} onOpen={open} onCreate={(d) => create(d)} />
+            onSelect={(d, byKey) => go({ date: d }, byKey)} onOpen={open} onCreate={(d) => create(d)} />
         ) : (
           <TimeGrid data={data.data} days={view === 'week' ? [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(monday, i)) : [date]}
             today={today} onOpen={open} onCreate={create} onDay={(d) => go({ view: 'day', date: d })} />
         ))}
 
-      {dialog && <EventDialog event={dialog.event} initial={dialog.initial} onClose={() => setDialog(null)} />}
+      {dialog && <EventDialog occurrence={dialog.occurrence} initial={dialog.initial} onClose={() => setDialog(null)} />}
     </div>
   )
+}
+
+/** "Dec 14 – 20, 2026"-ish; a week across New Year names both years: "Dec 28, 2026 – Jan 3, 2027". */
+function weekTitle(monday: string, locale: string) {
+  const sunday = addDays(monday, 6)
+  const sameYear = monday.slice(0, 4) === sunday.slice(0, 4)
+  const first = displayDay(monday, locale, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) })
+  return `${first} – ${displayDay(sunday, locale, { day: 'numeric', month: 'short', year: 'numeric' })}`
 }
 
 function itemsOn(data: CalendarData, day: string) {
@@ -103,16 +125,43 @@ function itemsOn(data: CalendarData, day: string) {
 
 function MonthView({ data, month, today, selected, onSelect, onOpen, onCreate }: {
   data: CalendarData; month: string; today: string; selected: string
-  onSelect: (day: string) => void; onOpen: (o: Occurrence) => void; onCreate: (day: string) => void
+  onSelect: (day: string, byKey?: boolean) => void; onOpen: (o: Occurrence) => void; onCreate: (day: string) => void
 }) {
   const { t, i18n } = useTranslation()
   const days = Array.from({ length: 42 }, (_, i) => addDays(data.from, i))
   const weekdays = [0, 1, 2, 3, 4, 5, 6].map((i) => displayDay(addDays('2024-01-01', i), i18n.language, { weekday: 'short' }))
+  const grid = useRef<HTMLDivElement>(null)
+  const moved = useRef(false)
+
+  // After moving with the keyboard (maybe into the next month), focus follows the selected day.
+  useEffect(() => {
+    if (!moved.current) return
+    // Into another month, the day's button appears only once that month has loaded.
+    const button = grid.current?.querySelector<HTMLButtonElement>(`[data-day="${selected}"]`)
+    if (!button) return
+    moved.current = false
+    button.focus()
+  }, [selected, data])
+
+  // The latest selection, ahead of rendering: quick key presses add up instead of each starting from the old day.
+  const current = useRef(selected)
+  useEffect(() => { current.current = selected }, [selected])
+
+  /** Arrows move a day or a week, Home/End to the week's ends. */
+  const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const day = current.current
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7, Home: -weekday(day), End: 6 - weekday(day) }[e.key]
+    if (step === undefined) return
+    e.preventDefault()
+    moved.current = true
+    current.current = addDays(day, step)
+    onSelect(current.current, true) // no history entry per key press: Back leaves the calendar
+  }
 
   return (
     <>
-      <div className="month">
-        {weekdays.map((w) => <div key={w} className="month-weekday">{w}</div>)}
+      <div className="month" ref={grid}>
+        {weekdays.map((w) => <div key={w} className="month-weekday" aria-hidden>{w}</div>)}
         {days.map((day) => {
           const { events, tasks } = itemsOn(data, day)
           const items = events.length + tasks.length
@@ -120,11 +169,17 @@ function MonthView({ data, month, today, selected, onSelect, onOpen, onCreate }:
           return (
             <div key={day} onClick={() => onSelect(day)}
               className={`month-day ${day.slice(0, 7) !== month ? 'other-month' : ''} ${day === today ? 'is-today' : ''} ${day === selected ? 'is-selected' : ''}`}>
-              <span className="month-num">{Number(day.slice(8))}</span>
+              {/* One tab stop for the whole grid (the selected day); arrow keys do the rest. */}
+              <button type="button" className="month-num" data-day={day} tabIndex={day === selected ? 0 : -1}
+                aria-pressed={day === selected} aria-current={day === today ? 'date' : undefined}
+                aria-label={`${displayDay(day, i18n.language, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${items ? ` (${items})` : ''}`}
+                onClick={(e) => { e.stopPropagation(); onSelect(day) }} onKeyDown={onKey}>
+                {Number(day.slice(8))}
+              </button>
               <div className="month-items">
                 {shown.map((o) => (
-                  <button key={o.event.id + o.start} className={`chip-ev ev-${o.event.color ?? 'default'} ${isAllDayOn(o, day) ? 'solid' : ''}`}
-                    onClick={(e) => { e.stopPropagation(); onOpen(o) }}>
+                  <button key={o.event.id + o.start} className={`chip-ev ${isAllDayOn(o, day) ? 'solid' : ''}`} style={evStyle(o.event.color)}
+                    tabIndex={day === selected ? 0 : -1} onClick={(e) => { e.stopPropagation(); onOpen(o) }}>
                     {!isAllDayOn(o, day) && dayOf(o.start) === day && <span className="chip-time">{formatTime(o.start, i18n.language)}</span>}
                     {o.event.title}
                   </button>
@@ -135,7 +190,7 @@ function MonthView({ data, month, today, selected, onSelect, onOpen, onCreate }:
                 {items > 3 && <span className="month-more">{t('calendar.more', { count: items - 3 })}</span>}
               </div>
               <span className="month-dots" aria-hidden>
-                {events.slice(0, 4).map((o) => <i key={o.event.id + o.start} className={`ev-${o.event.color ?? 'default'}`} />)}
+                {events.slice(0, 4).map((o) => <i key={o.event.id + o.start} style={evStyle(o.event.color)} />)}
                 {tasks.length > 0 && <i className="dot-task" />}
               </span>
             </div>
@@ -168,18 +223,21 @@ function DayAgenda({ data, day, onOpen, onCreate }: {
   )
 }
 
-export function AgendaEvent({ o, day, onOpen }: { o: Occurrence; day: string; onOpen: (o: Occurrence) => void }) {
+export function AgendaEvent({ o, day, onOpen, when }: {
+  o: Occurrence; day: string; onOpen: (o: Occurrence) => void; when?: 'past' | 'now' | 'next'
+}) {
   const { t, i18n } = useTranslation()
   const allDay = isAllDayOn(o, day)
   return (
     <li>
-      <button className="agenda-item" onClick={() => onOpen(o)}>
-        <span className={`agenda-bar ev-${o.event.color ?? 'default'}`} />
+      <button className={`agenda-item ${when === 'past' ? 'is-past' : ''}`} onClick={() => onOpen(o)}>
+        <span className="agenda-bar" style={evStyle(o.event.color)} />
         <span className="agenda-time">
           {allDay ? t('calendar.allDay') : `${dayOf(o.start) === day ? formatTime(o.start, i18n.language) : '…'} – ${dayOf(o.end) === day ? formatTime(o.end, i18n.language) : '…'}`}
         </span>
         <span className="agenda-title">
           {o.event.title} {o.event.repeat !== 'none' && <span className="muted">↻</span>}
+          {(when === 'now' || when === 'next') && <span className={`pill pill-${when}`}>{t(when === 'now' ? 'calendar.now' : 'calendar.next_up')}</span>}
           {o.event.location && <span className="muted agenda-loc">{o.event.location}</span>}
         </span>
       </button>
@@ -194,7 +252,7 @@ function AgendaTask({ task }: { task: TaskDue }) {
   return (
     <li className={`agenda-task ${done ? 'task-done' : ''}`}>
       <button className={`check check-small prio-${task.priority}`} aria-pressed={done} disabled={toggle.isPending}
-        aria-label={done ? t('tasks.reopen') : t('tasks.statuses.done')} onClick={() => toggle.mutate(task)}>
+        aria-label={t(done ? 'tasks.markOpen' : 'tasks.markDone', { title: task.title })} onClick={() => toggle.mutate(task)}>
         {done ? '✓' : ''}
       </button>
       <span className="task-title">{task.title}</span>
@@ -208,14 +266,14 @@ function TimeGrid({ data, days, today, onOpen, onCreate, onDay }: {
   data: CalendarData; days: string[]; today: string
   onOpen: (o: Occurrence) => void; onCreate: (day: string, minutes?: number, allDay?: boolean) => void; onDay: (day: string) => void
 }) {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const me = useMe()
   const scroller = useRef<HTMLDivElement>(null)
   const now = useNow(me.timeZone)
 
   // Open at 07:00, like a paper diary.
   useLayoutEffect(() => {
-    if (scroller.current) scroller.current.scrollTop = 7 * HOUR
+    if (scroller.current) scroller.current.scrollTop = 7 * HOUR - 8 // the label sits across the line
   }, [])
 
   const columns = useMemo(() => days.map((day) => ({ day, placed: layoutDay(data.events, day), ...itemsOn(data, day) })), [data, days])
@@ -241,9 +299,11 @@ function TimeGrid({ data, days, today, onOpen, onCreate, onDay }: {
       <div className="tg-allday">
         <div className="tg-gutter" />
         {columns.map(({ day, events, tasks }) => (
-          <div key={day} className="tg-allday-col" onDoubleClick={() => onCreate(day, undefined, true)}>
+          // A click or tap on empty space makes an all-day event; keyboard users have the "New event" button.
+          <div key={day} className="tg-allday-col" title={t('calendar.addAllDay')}
+            onClick={(e) => e.target === e.currentTarget && onCreate(day, undefined, true)}>
             {events.filter((o) => isAllDayOn(o, day)).map((o) => (
-              <button key={o.event.id + o.start} className={`chip-ev solid ev-${o.event.color ?? 'default'}`} onClick={() => onOpen(o)}>
+              <button key={o.event.id + o.start} className="chip-ev solid" style={evStyle(o.event.color)} onClick={() => onOpen(o)}>
                 {o.event.title}
               </button>
             ))}
@@ -265,8 +325,8 @@ function TimeGrid({ data, days, today, onOpen, onCreate, onDay }: {
               {day === today && <div className="tg-now" style={{ top: (now / 60) * HOUR }} />}
               {placed.map((p) => (
                 <button key={p.occurrence.event.id + p.occurrence.start}
-                  className={`tg-event ev-${p.occurrence.event.color ?? 'default'}`}
-                  style={{ top: (p.top / 60) * HOUR, height: Math.max(18, (p.height / 60) * HOUR - 2), left: `${p.left * 100}%`, width: `calc(${p.width * 100}% - 3px)` }}
+                  className="tg-event"
+                  style={{ ...evStyle(p.occurrence.event.color), top: (p.top / 60) * HOUR, height: Math.max(18, (p.height / 60) * HOUR - 2), left: `${p.left * 100}%`, width: `calc(${p.width * 100}% - 3px)` }}
                   onClick={() => onOpen(p.occurrence)}>
                   <b>{p.occurrence.event.title}</b>
                   {p.height >= 45 && (
@@ -286,10 +346,12 @@ function TimeGrid({ data, days, today, onOpen, onCreate, onDay }: {
 }
 
 function AgendaTaskChip({ task }: { task: TaskDue }) {
+  const { t } = useTranslation()
   const { toggle } = useTaskMutations()
   const done = task.status === 'done'
   return (
-    <button className={`chip-task ${done ? 'task-done' : ''}`} onClick={() => toggle.mutate(task)} aria-pressed={done}>
+    <button className={`chip-task ${done ? 'task-done' : ''}`} onClick={() => toggle.mutate(task)} aria-pressed={done}
+      aria-label={t(done ? 'tasks.markOpen' : 'tasks.markDone', { title: task.title })}>
       {done ? '☑' : '☐'} <span className="task-title">{task.title}</span>
     </button>
   )
@@ -298,18 +360,4 @@ function AgendaTaskChip({ task }: { task: TaskDue }) {
 /** "1 PM" in English, "13" in Romanian: short enough for the time grid's narrow gutter. */
 function hourLabel(hour: number, locale: string) {
   return new Intl.DateTimeFormat(locale, { hour: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, 1, hour)))
-}
-
-/** Minutes since midnight in the user's time zone, updated every minute. */
-function useNow(timeZone: string) {
-  const read = () => {
-    const parts = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', minute: 'numeric', hourCycle: 'h23', timeZone }).format(new Date())
-    return minutesOf(`0000-00-00T${parts}`)
-  }
-  const [now, setNow] = useState(read)
-  useEffect(() => {
-    const id = setInterval(() => setNow(read()), 60_000)
-    return () => clearInterval(id)
-  }, [timeZone]) // eslint-disable-line react-hooks/exhaustive-deps
-  return now
 }

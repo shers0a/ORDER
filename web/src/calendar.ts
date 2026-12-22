@@ -1,3 +1,4 @@
+import { useEffect, useState, type CSSProperties } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './api'
 import { addDays } from './dates'
@@ -13,7 +14,8 @@ export function useCalendar(from: string, to: string) {
 
 export function useEventMutations() {
   const qc = useQueryClient()
-  const onSuccess = () => Promise.all([
+  // Settled, not only on success: a 404 means another device changed things, so refresh either way.
+  const onSettled = () => Promise.all([
     qc.invalidateQueries({ queryKey: ['calendar'] }),
     qc.invalidateQueries({ queryKey: ['activity'] }),
   ])
@@ -21,13 +23,31 @@ export function useEventMutations() {
     save: useMutation({
       mutationFn: ({ id, input }: { id?: string; input: EventInput }) =>
         id ? api.put<CalendarEvent>(`/api/calendar/events/${id}`, input) : api.post<CalendarEvent>('/api/calendar/events', input),
-      onSuccess,
+      onSettled,
+      meta: { inlineErrors: true }, // the event dialog shows them
     }),
-    remove: useMutation({ mutationFn: (id: string) => api.del(`/api/calendar/events/${id}`), onSuccess }),
+    remove: useMutation({ mutationFn: (id: string) => api.del(`/api/calendar/events/${id}`), onSettled, meta: { inlineErrors: true } }),
   }
 }
 
+/** The swatches; an event can also have any "#rrggbb" the user picks. */
 export const eventColors = ['blue', 'green', 'orange', 'red', 'purple', 'pink', 'gray'] as const
+
+export const isHexColor = (c: string | null): c is string => !!c && /^#[0-9a-f]{6}$/i.test(c)
+
+/**
+ * The style that paints something in an event's color: --ev is the color, --ev-fg the text on top of it.
+ * Swatches are tuned for light and dark themes; a picked color gets dark or light text, whichever reads better.
+ */
+export function evStyle(color: string | null): CSSProperties {
+  if (isHexColor(color)) {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255)
+    const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    return { '--ev': color, '--ev-fg': luminance > 0.6 ? '#1d1d1b' : '#fff' } as CSSProperties
+  }
+  const preset = (eventColors as readonly string[]).includes(color ?? '') ? color : 'default'
+  return { '--ev': `var(--ev-${preset})` } as CSSProperties
+}
 
 /** "2026-12-21T09:30:00" → day "2026-12-21", minutes since midnight 570. */
 export const dayOf = (t: string) => t.slice(0, 10)
@@ -100,4 +120,18 @@ export function newEvent(day: string, minutes = 9 * 60, allDay = false): EventIn
     title: '', allDay, start: at(day, start), end: at(day, Math.min(start + 60, 23 * 60 + 59)), location: null, description: null,
     color: null, repeat: 'none', repeatInterval: 1, repeatUntil: null,
   }
+}
+
+/** Minutes since midnight in the user's time zone, updated every minute. */
+export function useNow(timeZone: string) {
+  const read = () => {
+    const parts = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', minute: 'numeric', hourCycle: 'h23', timeZone }).format(new Date())
+    return minutesOf(`0000-00-00T${parts}`)
+  }
+  const [now, setNow] = useState(read)
+  useEffect(() => {
+    const id = setInterval(() => setNow(read()), 60_000)
+    return () => clearInterval(id)
+  }, [timeZone]) // eslint-disable-line react-hooks/exhaustive-deps
+  return now
 }

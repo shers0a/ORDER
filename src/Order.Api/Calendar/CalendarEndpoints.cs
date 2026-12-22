@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Order.Api.Activity;
@@ -26,8 +27,16 @@ public record EventInput(
     string Title, string? Description, string? Location, DateTime Start, DateTime End, bool AllDay, string? Color,
     RepeatFrequency? Repeat, int? RepeatInterval, DateOnly? RepeatUntil);
 
-public static class CalendarEndpoints
+public static partial class CalendarEndpoints
 {
+    /// <summary>The swatches the web app offers; any other color is a "#rrggbb" picked by the user.</summary>
+    public static readonly string[] PresetColors = ["blue", "green", "orange", "red", "purple", "pink", "gray"];
+
+    [GeneratedRegex("^#[0-9a-f]{6}$")]
+    private static partial Regex HexColor();
+
+    public static bool IsColor(string? color) => color is null || PresetColors.Contains(color) || HexColor().IsMatch(color);
+
     public static void MapCalendar(this IEndpointRouteBuilder app)
     {
         var g = app.MapGroup("/api/calendar").RequireAuthorization();
@@ -39,9 +48,19 @@ public static class CalendarEndpoints
     }
 
     /// <summary>Everything on the calendar between two days (inclusive): event occurrences, and tasks due then.</summary>
-    private static async Task<Results<Ok<CalendarDto>, ValidationProblem>> Range(AppDb db, DateOnly from, DateOnly to)
+    private static async Task<Results<Ok<CalendarDto>, ValidationProblem>> Range(AppDb db, string? from, string? to)
     {
-        if (to < from || to.DayNumber - from.DayNumber > 400) return Errors.Single("to", "invalid");
+        var errors = new Errors()
+            .When(Days.Parse(from) is null, "from", "invalid")
+            .When(Days.Parse(to) is null, "to", "invalid");
+        if (errors.Any) return errors.Problem();
+        var (first, last) = (Days.Parse(from)!.Value, Days.Parse(to)!.Value);
+        if (last < first || last.DayNumber - first.DayNumber > 400) return Errors.Single("to", "invalid");
+        return TypedResults.Ok(await RangeAsync(db, first, last));
+    }
+
+    private static async Task<CalendarDto> RangeAsync(AppDb db, DateOnly from, DateOnly to)
+    {
 
         var rangeEnd = to.AddDays(1).ToDateTime(TimeOnly.MinValue);
         var rangeStart = from.ToDateTime(TimeOnly.MinValue);
@@ -68,7 +87,7 @@ public static class CalendarEndpoints
             .Select(i => new TaskDueDto(i.Id, i.Title, i.DueDate!.Value, i.Status, i.Priority, i.ListId))
             .ToListAsync();
 
-        return TypedResults.Ok(new CalendarDto(from, to, events, tasks));
+        return new CalendarDto(from, to, events, tasks);
     }
 
     private static async Task<Results<Ok<EventDto>, NotFound>> Get(Guid id, AppDb db)
@@ -113,7 +132,7 @@ public static class CalendarEndpoints
         e.AllDay = input.AllDay;
         e.Start = Normalize(input.Start, input.AllDay);
         e.End = Normalize(input.End, input.AllDay);
-        e.Color = string.IsNullOrWhiteSpace(input.Color) ? null : input.Color;
+        e.Color = string.IsNullOrWhiteSpace(input.Color) ? null : input.Color.Trim().ToLowerInvariant();
         e.Repeat = input.Repeat ?? RepeatFrequency.None;
         e.RepeatInterval = input.RepeatInterval ?? 1;
         e.RepeatUntil = e.Repeat == RepeatFrequency.None ? null : input.RepeatUntil;
@@ -127,16 +146,18 @@ public static class CalendarEndpoints
     {
         var start = Normalize(input.Start, input.AllDay);
         var end = Normalize(input.End, input.AllDay);
+        var color = string.IsNullOrWhiteSpace(input.Color) ? null : input.Color.Trim().ToLowerInvariant();
         return new Errors()
             .When(string.IsNullOrWhiteSpace(input.Title) || input.Title.Trim().Length > 200, "title", "invalid")
             .When(input.Description is { Length: > 10_000 }, "description", "too_long")
             .When(input.Location is { Length: > 200 }, "location", "too_long")
             // Wall-clock times only: a "Z" or an offset would silently shift the event.
-            .When(input.Start.Kind != DateTimeKind.Unspecified || input.Start == default, "start", "invalid")
-            .When(input.End.Kind != DateTimeKind.Unspecified, "end", "invalid")
+            .When(input.Start.Kind != DateTimeKind.Unspecified || !Days.InRange(input.Start), "start", "invalid")
+            .When(input.End.Kind != DateTimeKind.Unspecified || !Days.InRange(input.End), "end", "invalid")
             .When(end < start, "end", "before_start")
             .When((end - start).TotalDays > 366, "end", "too_long")
-            .When(input.Color is { Length: > 32 }, "color", "invalid")
+            .When(!IsColor(color), "color", "invalid")
+            .When(input.Repeat is { } repeat && !Enum.IsDefined(repeat), "repeat", "invalid")
             .When(input.RepeatInterval is < 1 or > 365, "repeatInterval", "invalid")
             .When(input.RepeatUntil is { } until && until < DateOnly.FromDateTime(start), "repeatUntil", "before_start");
     }

@@ -15,6 +15,7 @@ export function Admin() {
   const users = useQuery({ queryKey: ['admin', 'users'], queryFn: () => api.get<User[]>('/api/admin/users') })
   const [form, setForm] = useState(emptyForm)
   const create = useMutation({
+    meta: { inlineErrors: true },
     mutationFn: () => api.post<User>('/api/admin/users', form),
     onSuccess: () => {
       setForm(emptyForm)
@@ -67,10 +68,12 @@ function UserRow({ user }: { user: User }) {
   const [confirm, setConfirm] = useState(false)
 
   const reset = useMutation({
+    meta: { inlineErrors: true },
     mutationFn: () => api.post(`/api/admin/users/${user.id}/password`, { password }),
     onSuccess: () => setPassword(null),
   })
   const remove = useMutation({
+    meta: { inlineErrors: true },
     mutationFn: () => api.del(`/api/admin/users/${user.id}`),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'users'] }),
   })

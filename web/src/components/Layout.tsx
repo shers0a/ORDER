@@ -1,6 +1,7 @@
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useMe } from '../auth'
+import { ErrorBoundary } from './Oops'
 
 type NavItem = { to: string; label: string; icon: string; adminOnly?: boolean }
 
@@ -17,6 +18,7 @@ export function Layout() {
   const { t } = useTranslation()
   const me = useMe()
   const visible = items.filter((i) => !i.adminOnly || me.isAdmin)
+  const { pathname } = useLocation()
 
   return (
     <div className="shell">
@@ -31,7 +33,10 @@ export function Layout() {
         <div className="nav-user">{me.displayName}</div>
       </nav>
       <main className="main">
-        <Outlet />
+        {/* Keyed by page: leaving a crashed page gives the next one a fresh start. */}
+        <ErrorBoundary key={pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
     </div>
   )

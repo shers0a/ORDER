@@ -1,3 +1,6 @@
+/** Names this tab to the server, so the live feed doesn't echo the tab's own changes back to it. */
+export const clientId = Math.random().toString(36).slice(2, 12)
+
 /** An API failure. `fields` holds validation error codes per field, e.g. { username: ['taken'] }. */
 export class ApiError extends Error {
   readonly status: number
@@ -12,6 +15,8 @@ export class ApiError extends Error {
   /** The first error code for a field, or for the whole request when it was not a validation error. */
   code(field?: string): string | undefined {
     if (field) return this.fields[field]?.[0]
+    if (this.status === 0) return 'offline'
+    if (this.status === 404) return 'not_found'
     if (this.status === 429) return 'rate_limited'
     return Object.values(this.fields)[0]?.[0] ?? 'generic'
   }
@@ -23,7 +28,7 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     res = await fetch(url, {
       method,
       credentials: 'same-origin',
-      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+      headers: body === undefined ? { 'X-Client': clientId } : { 'X-Client': clientId, 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {

@@ -31,3 +31,10 @@ export function weekday(day: string): number {
 export function displayDay(day: string, locale: string, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) {
   return new Intl.DateTimeFormat(locale, { ...opts, timeZone: 'UTC' }).format(parseDay(day))
 }
+
+/** A real day as 'yyyy-mm-dd' (no February 30th), in the years the server accepts (with room for a month view around it). */
+export function isDay(s: string | null | undefined): s is string {
+  if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false
+  const d = parseDay(s)
+  return !Number.isNaN(d.getTime()) && formatDay(d) === s && d.getUTCFullYear() > 1000 && d.getUTCFullYear() < 9000
+}

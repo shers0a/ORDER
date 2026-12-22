@@ -4,14 +4,14 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { useMe } from '../auth'
-import { useCalendar } from '../calendar'
+import { at, isAllDayOn, onDay, useCalendar, useNow } from '../calendar'
 import { EventDialog } from '../components/EventDialog'
 import { Heatmap } from '../components/Heatmap'
 import { TaskRow } from '../components/TaskRow'
-import { todayIn } from '../dates'
+import { addDays, displayDay, todayIn } from '../dates'
 import { AgendaEvent } from './Calendar'
 import { useTasks } from '../todo'
-import type { CalendarEvent, Heatmap as HeatmapData, Module } from '../types'
+import type { Heatmap as HeatmapData, Module, Occurrence } from '../types'
 
 const modules: Module[] = ['todo', 'calendar', 'finance', 'notes', 'journal']
 
@@ -67,14 +67,25 @@ export function Dashboard() {
   )
 }
 
-/** Today's events, from the calendar. */
+/** Today's events, from the calendar: what's over is dimmed, what's on or next stands out; then a look at tomorrow. */
 function AgendaCard() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const me = useMe()
+  const minutes = useNow(me.timeZone)
   const today = todayIn(me.timeZone)
-  const calendar = useCalendar(today, today)
-  const [editing, setEditing] = useState<CalendarEvent | null>(null)
-  const events = calendar.data?.events ?? []
+  const tomorrow = addDays(today, 1)
+  const calendar = useCalendar(today, tomorrow)
+  const [editing, setEditing] = useState<Occurrence | null>(null)
+
+  const now = at(today, minutes)
+  const all = calendar.data?.events ?? []
+  const events = all.filter((o) => onDay(o, today))
+  const isOver = (o: Occurrence) => !isAllDayOn(o, today) && o.end <= now
+  const next = events.find((o) => !isAllDayOn(o, today) && o.start > now)
+  const when = (o: Occurrence) =>
+    isOver(o) ? 'past' : o === next ? 'next' : !isAllDayOn(o, today) && o.start <= now ? 'now' : undefined
+  const dayIsDone = events.every(isOver)
+  const tomorrowFirst = dayIsDone ? all.find((o) => onDay(o, tomorrow)) : undefined
 
   return (
     <section className="card">
@@ -84,12 +95,20 @@ function AgendaCard() {
       </div>
       {events.length ? (
         <ul className="agenda-list">
-          {events.map((o) => <AgendaEvent key={o.event.id + o.start} o={o} day={today} onOpen={(x) => setEditing(x.event)} />)}
+          {events.map((o) => <AgendaEvent key={o.event.id + o.start} o={o} day={today} onOpen={setEditing} when={when(o)} />)}
         </ul>
       ) : (
         <p className="empty">{calendar.isPending ? t('app.loading') : t('dashboard.nothingScheduled')}</p>
       )}
-      {editing && <EventDialog event={editing} onClose={() => setEditing(null)} />}
+      {tomorrowFirst && (
+        <>
+          <h3 className="agenda-tomorrow">
+            {t('tasks.tomorrow')} <span className="muted">{displayDay(tomorrow, i18n.language)}</span>
+          </h3>
+          <ul className="agenda-list"><AgendaEvent o={tomorrowFirst} day={tomorrow} onOpen={setEditing} /></ul>
+        </>
+      )}
+      {editing && <EventDialog occurrence={editing} onClose={() => setEditing(null)} />}
     </section>
   )
 }
