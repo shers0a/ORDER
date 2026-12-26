@@ -284,6 +284,14 @@ textarea { resize: vertical; }
 .user-row:last-child { border-bottom: 0; }
 .user-info { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 .user-row input { width: 12rem; }
+.backups p { margin: 0.4rem 0 0; }
+.backups p:empty { display: none; }
+.backups [role='status'] { color: var(--accent); }
+.backups .form-error { padding: 0.6rem 0.75rem; border: 1px solid var(--danger); border-radius: var(--radius); }
+.backups .form-error, .backups .form-error .field-error { font-size: 1rem; }
+.users-head { margin-top: 1rem; }
+.users-head > * { margin-bottom: 0; }
+.backups code { overflow-wrap: anywhere; }
 
 /* ---------------- calendar ---------------- */
 :root {

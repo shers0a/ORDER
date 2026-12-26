@@ -2,7 +2,7 @@ import type { Messages } from './en'
 
 const ro: Messages = {
   app: { name: 'ORDER', loading: 'Se încarcă…', offline: 'Serverul nu răspunde. Tunelul sau VPN-ul e pornit?', retry: 'Reîncearcă' },
-  nav: { dashboard: 'Panou', tasks: 'Sarcini', calendar: 'Calendar', finance: 'Finanțe', notes: 'Notițe', journal: 'Jurnal', settings: 'Setări', admin: 'Utilizatori' },
+  nav: { dashboard: 'Panou', tasks: 'Sarcini', calendar: 'Calendar', finance: 'Finanțe', notes: 'Notițe', journal: 'Jurnal', settings: 'Setări', admin: 'Administrare' },
   common: {
     save: 'Salvează', cancel: 'Anulează', delete: 'Șterge', confirmDelete: 'Sigur ștergi?', add: 'Adaugă', close: 'Închide',
     edit: 'Editează', saved: 'Salvat',
@@ -129,15 +129,25 @@ const ro: Messages = {
     passwordChanged: 'Parola a fost schimbată. Celelalte dispozitive au fost deconectate.',
   },
   admin: {
-    title: 'Utilizatori', intro: 'Conturile se creează aici: nu există înregistrare publică.',
+    title: 'Administrare', users: 'Utilizatori', intro: 'Conturile se creează aici: nu există înregistrare publică.',
     create: 'Creează utilizator', isAdmin: 'Administrator', you: 'tu', resetPassword: 'Setează parolă nouă',
     newPassword: 'Parola nouă', created: 'Creat {{date}}',
   },
+  backups: {
+    title: 'Copii de siguranță', now: 'Fă o copie acum', working: 'Se face copia…', made: '✓ Copia a fost făcută.',
+    intro: 'Serverul face o copie a tuturor datelor o dată pe zi și înainte de fiecare actualizare.',
+    last: 'Ultima copie', none: 'încă niciuna',
+    kept_one: '{{count}} copie, {{size}} în total', kept_few: '{{count}} copii, {{size}} în total',
+    kept_other: '{{count}} de copii, {{size}} în total', where: 'Dosarul de pe server',
+    failed: 'Ultima copie a eșuat. Poate că discul e plin sau dosarul nu e accesibil; motivul e în jurnalul serverului.',
+    old: 'Nu s-a mai făcut nicio copie de peste două zile. Verifică jurnalul serverului.',
+    sameDisk: 'Dacă se strică discul, se pierd și copiile de pe el: copiază din când în când dosarul pe alt dispozitiv.',
+  } as Messages['backups'],
   errors: {
     invalid: 'Valoarea nu este validă.', taken: 'Este deja folosit.', too_short: 'Prea scurtă: cel puțin 8 caractere.',
     too_long: 'Prea lung.', wrong_credentials: 'Utilizator sau parolă greșite.', wrong_password: 'Parolă greșită.',
     not_found: 'Nu a fost găsit.', too_deep: 'Subsarcinile nu pot avea subsarcini.', cannot_delete_self: 'Nu te poți șterge pe tine.', before_start: 'Nu poate fi înainte de început.',
-    rate_limited: 'Prea multe încercări. Așteaptă un minut și încearcă din nou.', generic: 'Ceva n-a mers.',
+    rate_limited: 'Prea multe încercări. Așteaptă un minut și încearcă din nou.', generic: 'Ceva n-a mers.', backup_failed: 'Copia a eșuat. Poate că discul e plin sau dosarul nu e accesibil; motivul e în jurnalul serverului.',
     offline: 'Serverul nu răspunde. Tunelul sau VPN-ul e pornit?',
     too_large: 'E peste un miliard de RON. Prea mult pentru o singură tranzacție.', category_gone: 'Categoria a fost ștearsă. Alege alta.',
     invalid_amount: 'Scrie o sumă peste zero, de exemplu 12,50 sau 1.250,50.', no_rate: 'Încă nu avem un curs pentru moneda asta: scrie-l tu.',

@@ -1,6 +1,6 @@
 const en = {
   app: { name: 'ORDER', loading: 'Loading…', offline: "Can't reach the server. Is the tunnel or VPN up?", retry: 'Retry' },
-  nav: { dashboard: 'Dashboard', tasks: 'Tasks', calendar: 'Calendar', finance: 'Finance', notes: 'Notes', journal: 'Journal', settings: 'Settings', admin: 'Users' },
+  nav: { dashboard: 'Dashboard', tasks: 'Tasks', calendar: 'Calendar', finance: 'Finance', notes: 'Notes', journal: 'Journal', settings: 'Settings', admin: 'Admin' },
   common: {
     save: 'Save', cancel: 'Cancel', delete: 'Delete', confirmDelete: 'Really delete?', add: 'Add', close: 'Close',
     edit: 'Edit', saved: 'Saved',
@@ -122,15 +122,24 @@ const en = {
     passwordChanged: 'Password changed. Your other devices were signed out.',
   },
   admin: {
-    title: 'Users', intro: 'Accounts are created here: there is no public sign-up.',
+    title: 'Admin', users: 'Users', intro: 'Accounts are created here: there is no public sign-up.',
     create: 'Create user', isAdmin: 'Admin', you: 'you', resetPassword: 'Set new password',
     newPassword: 'New password', created: 'Created {{date}}',
+  },
+  backups: {
+    title: 'Backups', now: 'Back up now', working: 'Backing up…', made: '✓ Backup made.',
+    intro: 'The server backs up everything once a day, and before every update.',
+    last: 'Last backup', none: 'none yet',
+    kept_one: '{{count}} backup, {{size}} in total', kept_other: '{{count}} backups, {{size}} in total', where: 'Folder on the server',
+    failed: 'The last backup failed. The disk may be full, or the folder not writable; the server log says why.',
+    old: 'There has been no backup for more than two days. Check the server log.',
+    sameDisk: 'If the disk dies, backups on it die too: copy the folder to another device now and then.',
   },
   errors: {
     invalid: 'This value is not valid.', taken: 'Already taken.', too_short: 'Too short: at least 8 characters.',
     too_long: 'Too long.', wrong_credentials: 'Wrong username or password.', wrong_password: 'Wrong password.',
     not_found: 'Not found.', too_deep: 'Subtasks cannot have subtasks.', cannot_delete_self: "You can't delete yourself.", before_start: 'Must not be before the start.',
-    rate_limited: 'Too many attempts. Wait a minute and try again.', generic: 'Something went wrong.',
+    rate_limited: 'Too many attempts. Wait a minute and try again.', generic: 'Something went wrong.', backup_failed: 'The backup failed. The disk may be full, or the folder not writable; the server log says why.',
     offline: "Can't reach the server. Is the tunnel or VPN up?",
     too_large: 'That is over a billion RON. Too much for one entry.', category_gone: 'That category was deleted. Pick another one.',
     invalid_amount: 'Enter an amount above zero, like 12.50 or 1,250.50.', no_rate: 'No exchange rate for this currency yet: type one.',
