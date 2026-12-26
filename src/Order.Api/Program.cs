@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Order.Api.Activity;
 using Order.Api.Auth;
+using Order.Api.Backups;
 using Order.Api.Calendar;
 using Order.Api.Data;
 using Order.Api.Finance;
@@ -21,7 +22,16 @@ var builder = WebApplication.CreateBuilder(args);
 var dataDir = Path.GetFullPath(builder.Configuration["Order:DataDir"] ?? "app-data", builder.Environment.ContentRootPath);
 Directory.CreateDirectory(dataDir);
 
-builder.Services.AddDbContext<AppDb>(o => o.UseSqlite($"Data Source={Path.Combine(dataDir, "order.db")}"));
+var database = Path.Combine(dataDir, "order.db");
+builder.Services.AddDbContext<AppDb>(o => o.UseSqlite($"Data Source={database}"));
+
+// Next to the database unless Order:BackupDir names another folder (better: one on another disk).
+var backupDir = builder.Configuration["Order:BackupDir"] is { Length: > 0 } dir ? dir : Path.Combine(dataDir, "backups");
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton(s => new BackupStore(database, Path.GetFullPath(backupDir, builder.Environment.ContentRootPath),
+    s.GetRequiredService<TimeProvider>(), s.GetRequiredService<ILogger<BackupStore>>()));
+builder.Services.AddHostedService<DailyBackup>();
+
 builder.Services.AddDataProtection()
     .SetApplicationName("order")
     .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(dataDir, "keys")));
@@ -77,6 +87,9 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDb>();
+    // An update is about to change the database: keep a copy from before. If that fails, don't start, so nothing is lost.
+    if (db.Database.GetAppliedMigrations().Any() && db.Database.GetPendingMigrations().Any())
+        await scope.ServiceProvider.GetRequiredService<BackupStore>().CreateAsync();
     db.Database.Migrate();
 
     // Demo accounts for manual testing: the "demo" launch profile, never in production.
@@ -100,6 +113,7 @@ app.UseLiveChanges();
 
 app.MapAuth();
 app.MapAdmin();
+app.MapBackups();
 app.MapActivity();
 app.MapTodo();
 app.MapCalendar();

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { useMe } from '../auth'
+import { BackupCard } from '../components/BackupCard'
 import { Field, FormError } from '../components/Field'
 import type { User } from '../types'
 
@@ -31,11 +32,15 @@ export function Admin() {
   return (
     <div className="narrow">
       <header className="page-head">
-        <div>
-          <h1>{t('admin.title')}</h1>
-          <p className="muted">{t('admin.intro')}</p>
-        </div>
+        <h1>{t('admin.title')}</h1>
       </header>
+
+      <BackupCard />
+
+      <div className="users-head">
+        <h2>{t('admin.users')}</h2>
+        <p className="muted">{t('admin.intro')}</p>
+      </div>
 
       <ul className="card user-list">
         {users.data?.map((u) => <UserRow key={u.id} user={u} />)}

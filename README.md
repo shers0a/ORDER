@@ -17,7 +17,7 @@ per day), live sync between devices.
 | Deploy | One container: the API also serves the built web app |
 
 All data lives in one folder (`app-data/` in development, the `/data` volume in Docker): the SQLite database and the
-cookie-signing keys. Back up that folder and you have everything.
+cookie-signing keys, and the daily backups.
 
 **Exchange rates** come from the National Bank of Romania's public daily feed, the only thing the server fetches from the
 internet. Without internet, the last rates are used, or you type one. Set `Order__RatesUrl=` (empty) to turn it off. Each
@@ -40,7 +40,7 @@ cd web && npm install && npm run dev
 ```
 
 The first visit shows the setup page: the account created there is the admin, who then creates the other accounts
-under **Users**. There is no public sign-up.
+under **Admin**. There is no public sign-up.
 
 ```bash
 dotnet test                                   # API integration tests
@@ -86,6 +86,35 @@ On phones, use an SSH app that supports port forwarding (Termux on Android, Term
 `http://localhost:5080` in the browser and use **Add to Home Screen** to install it as an app.
 If you later switch to a VPN (WireGuard/Tailscale), change the published port in `docker-compose.yml` to the VPN address.
 
+### Backups
+
+The server copies the whole database once a day, and before an update changes it, into the `backups` folder next to it.
+It keeps every backup from the last 14 days, then the last one of each month for a year. **Admin** shows when the last one was
+made, and can make one right away. `Order__BackupDir` picks another folder, for example on a second disk.
+
+A backup holds everyone's data, unencrypted, so the app doesn't offer it for download, and only someone with access to
+the server can get at it. A deleted account stays in the older backups until they expire.
+
+Backups on the same disk don't survive that disk. Copy them to another device now and then (here the repository is in
+`~/ORDER` on the server):
+
+```bash
+ssh you@server 'cd ~/ORDER && docker compose exec -T order tar -C /data -c backups' | tar -x     # makes ./backups
+```
+
+To restore one, on the server, in the repository:
+
+```bash
+docker compose exec order ls /data/backups          # pick one (times are UTC)
+docker compose stop
+docker compose run --rm --no-deps --entrypoint sh order -c '
+  cd /data && old=replaced-$(date +%F-%H%M%S) && mkdir $old && mv order.db* $old/ &&
+  cp backups/order-2026-12-26-021500.db order.db'
+docker compose start
+```
+
+The data from before the restore is kept in `/data/replaced-<date>`; delete that folder once everything looks right.
+
 ## Layout
 
 ```
@@ -97,6 +126,7 @@ src/Order.Api/
   Finance/     entries, categories, exchange rates
   Notes/       notes, tags, search
   Journal/     one page per day
+  Backups/     daily database backups
   Live/        live sync: tells a user's other tabs what changed
   Dev/         demo accounts (Development only)
   Data/        entities, DbContext (per-user query filters), migrations

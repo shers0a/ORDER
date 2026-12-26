@@ -9,6 +9,15 @@ export type User = {
   timeZone: string
 }
 
+export type BackupStatus = {
+  lastAt: string | null
+  lastSize: number
+  count: number
+  totalSize: number
+  folder: string
+  failed: boolean
+}
+
 export type Status = { needsSetup: boolean; user: User | null }
 
 export type TodoStatus = 'todo' | 'doing' | 'done'
